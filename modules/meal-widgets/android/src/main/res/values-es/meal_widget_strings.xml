@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="meal_widget_next_name">Próxima comida</string>
+  <string name="meal_widget_next_description">Tu próxima comida planificada y su hora.</string>
+  <string name="meal_widget_today_name">Comidas de hoy</string>
+  <string name="meal_widget_today_description">Las comidas planificadas hoy y las calorías por planificar.</string>
+  <string name="meal_widget_calories_name">Calorías</string>
+  <string name="meal_widget_calories_description">Calorías planificadas hoy frente a tu objetivo diario.</string>
+  <string name="meal_widget_refresh">Abre la app para actualizar</string>
+</resources>

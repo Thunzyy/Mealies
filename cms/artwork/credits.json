@@ -1,0 +1,28 @@
+{
+  "lemon-wedges.png": {
+    "kind": "ai-generated",
+    "generator": "Codex CLI 0.162.1 integrated image_gen through the local relay",
+    "generatedAt": "2026-10-29",
+    "subject": "Lemon wedges",
+    "background": "True PNG alpha, whole subject with clear borders",
+    "catalogueEntryId": "lemon-wedges",
+    "cmsSha256": "09b3c08eee728d6e6c4403d9d1d83e6f46c112d5f3768b74d75658e78070a639",
+    "status": "Draft pending administrator publication",
+    "usage": "Remote shared catalogue; not bundled into the native app",
+    "rights": "AI-generated image, subject to the generation provider terms"
+  },
+  "vegetable-oil.png": {
+    "kind": "ai-generated",
+    "generator": "Codex integrated image_gen",
+    "generatedAt": "2026-10-29",
+    "subject": "Neutral vegetable oil in a plain glass jug",
+    "background": "True PNG alpha, whole subject with clear borders",
+    "originalDimensions": [1254, 1254],
+    "publishedDimensions": [512, 512],
+    "publishedSha256": "626629e5e346d03d0905f2647a12b4021d0495a191ae3c2dcf59b33ebbd9ce3c",
+    "catalogueEntryId": "vegetable-oil",
+    "publicationRevision": 2,
+    "usage": "Remote shared catalogue; not bundled into the native app",
+    "rights": "AI-generated image, subject to the generation provider terms"
+  }
+}

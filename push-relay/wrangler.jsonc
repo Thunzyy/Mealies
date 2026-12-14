@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mealie-push",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-29",
+  // The shared contract lives in ../src/lib/push: resolve its zod from this package.
+  "alias": { "zod": "./node_modules/zod/index.js" },
+  // Public template: copy to wrangler.production.jsonc (git-ignored), set your D1 id and route, then `npm run deploy`.
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "mealie-push", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "ratelimits": [{ "name": "EVENT_LIMIT", "namespace_id": "2001", "simple": { "limit": 300, "period": 60 } }],
+  // Retries failed sends and reads Expo receipts. New events are sent at once.
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": false }
+}

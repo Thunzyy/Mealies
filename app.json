@@ -1,0 +1,160 @@
+{
+  "expo": {
+    "name": "Mealie Mobile",
+    "slug": "mealie-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F7F2EA",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "fr.pgnrd.mealiemobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1"]
+          }
+        ]
+      }
+    },
+    "locales": {
+      "fr": "./locales/permissions/fr.json",
+      "de": "./locales/permissions/de.json",
+      "es": "./locales/permissions/es.json",
+      "pt": "./locales/permissions/pt.json"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F7F2EA"
+      },
+      "package": "fr.pgnrd.mealiemobile",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.POST_PROMOTED_NOTIFICATIONS"
+      ]
+    },
+    "web": {},
+    "plugins": [
+      ["expo-notifications", { "color": "#8B5A2B", "mode": "production" }],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.fr.pgnrd.mealiemobile",
+          "widgets": [
+            {
+              "name": "MealieNextMeal",
+              "displayName": "Next meal",
+              "description": "Your next planned meal and its time.",
+              "ios": { "supportedFamilies": ["systemSmall", "accessoryRectangular", "accessoryInline"] }
+            },
+            {
+              "name": "MealieToday",
+              "displayName": "Today's meals",
+              "description": "The day's planned meals and calories left to plan.",
+              "ios": { "supportedFamilies": ["systemMedium", "systemLarge"] }
+            },
+            {
+              "name": "MealieCalories",
+              "displayName": "Calories",
+              "description": "Calories planned today against your daily goal.",
+              "ios": { "supportedFamilies": ["systemSmall", "accessoryCircular", "accessoryRectangular"] }
+            }
+          ]
+        }
+      ],
+      [
+        "expo-secure-store",
+        { "faceIDPermission": false, "configureAndroidBackup": false }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a dish to add it to a recipe on your Mealie server.",
+          "cameraPermission": "Take a photo of a dish to add it to a recipe on your Mealie server.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
+      "./plugins/withGradleMemory.js",
+      "./plugins/withAndroidFirebase.js",
+      "./plugins/withLauncherIcons.js",
+      "./plugins/withReinstallBackup.js",
+      [
+        "expo-localization",
+        { "supportedLocales": ["fr", "en", "de", "es", "pt"] }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F2EA",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#16110D"
+          }
+        }
+      ],
+      "expo-asset",
+      "expo-sharing"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9516b489-9b41-4899-a1bd-570702fda0d0"
+      }
+    },
+    "owner": "sentito"
+  }
+}

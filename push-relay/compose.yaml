@@ -1,0 +1,17 @@
+# docker compose -f push-relay/compose.yaml up -d   (from the repository root)
+services:
+  push-relay:
+    build:
+      context: ..
+      dockerfile: push-relay/Dockerfile
+    image: mealie-push-relay
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      # Only needed if the Expo project requires an access token (enhanced push security).
+      EXPO_ACCESS_TOKEN: ""
+    volumes:
+      - push-data:/data
+volumes:
+  push-data:

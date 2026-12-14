@@ -1,0 +1,15 @@
+{
+  "foodPhoto": "Food image",
+  "toolPhoto": "Utensil image",
+  "addToolPhoto": "Choose a photo",
+  "replaceToolPhoto": "Change photo",
+  "removeToolPhoto": "Remove my photo",
+  "toolPhotoPickFailed": "Choose another image smaller than 10 MiB.",
+  "toolPhotoSaveFailed": "The utensil was saved. Its personal photo could not be updated. Open the utensil to try again.",
+  "addTool": "Add a utensil",
+  "deleteItem": "Delete {{name}}",
+  "deleteToolQuestion": "Delete “{{name}}” from the utensil catalog?",
+  "manageFoods": "Manage ingredients",
+  "manageLabels": "Manage labels",
+  "manageTools": "Manage utensils"
+}

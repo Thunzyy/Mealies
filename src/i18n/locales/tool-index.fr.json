@@ -1,0 +1,10 @@
+{
+  "nameConflict": "Ce nom correspond déjà à un autre ustensile. Ouvre sa fiche depuis la liste.",
+  "checking": "Vérification de la banque d’images…",
+  "submitted": "Photo envoyée. Elle est en attente de validation dans la banque d’images.",
+  "pending": "Une photo est déjà en attente de validation pour cet ustensile.",
+  "closed": "Le CMS a déjà traité la proposition pour cet ustensile.",
+  "shareFailed": "L’ustensile est enregistré. Pour réessayer l’envoi à la banque d’images, enregistre à nouveau la fiche. Pour joindre une photo, sélectionne-la à nouveau.",
+  "sent": "Demande d’illustration envoyée.",
+  "unavailable": "La banque d’images commune est indisponible."
+}

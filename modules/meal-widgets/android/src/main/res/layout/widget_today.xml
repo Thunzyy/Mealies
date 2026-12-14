@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+    <ImageView
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_calendar" />
+    <TextView
+        android:id="@+id/heading"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/meal_widget_today_name"
+        android:textColor="@color/widget_accent"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    <ImageView
+        android:id="@+id/calories_icon"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_flame"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/remaining"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/remaining_over"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_danger"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+  </LinearLayout>
+
+  <TextView
+      android:id="@+id/empty"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_marginTop="8dp"
+      android:layout_weight="1"
+      android:text="@string/meal_widget_refresh"
+      android:textColor="@color/widget_muted"
+      android:textSize="14sp" />
+
+  <LinearLayout
+      android:id="@+id/row0"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+    <ImageView
+        android:id="@+id/row0_marker"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_dot" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+      <TextView
+          android:id="@+id/row0_meta"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_muted"
+          android:textSize="11sp" />
+      <TextView
+          android:id="@+id/row0_meta_next"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_accent"
+          android:textSize="11sp"
+          android:textStyle="bold"
+          android:visibility="gone" />
+      <TextView
+          android:id="@+id/row0_dishes"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textColor="@color/widget_text"
+          android:textSize="14sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/row0_kcal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp" />
+  </LinearLayout>
+
+  <LinearLayout
+      android:id="@+id/row1"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+    <ImageView
+        android:id="@+id/row1_marker"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_dot" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+      <TextView
+          android:id="@+id/row1_meta"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_muted"
+          android:textSize="11sp" />
+      <TextView
+          android:id="@+id/row1_meta_next"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_accent"
+          android:textSize="11sp"
+          android:textStyle="bold"
+          android:visibility="gone" />
+      <TextView
+          android:id="@+id/row1_dishes"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textColor="@color/widget_text"
+          android:textSize="14sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/row1_kcal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp" />
+  </LinearLayout>
+
+  <LinearLayout
+      android:id="@+id/row2"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+    <ImageView
+        android:id="@+id/row2_marker"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_dot" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+      <TextView
+          android:id="@+id/row2_meta"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_muted"
+          android:textSize="11sp" />
+      <TextView
+          android:id="@+id/row2_meta_next"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="1"
+          android:textColor="@color/widget_accent"
+          android:textSize="11sp"
+          android:textStyle="bold"
+          android:visibility="gone" />
+      <TextView
+          android:id="@+id/row2_dishes"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textColor="@color/widget_text"
+          android:textSize="14sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/row2_kcal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp" />
+  </LinearLayout>
+
+  <TextView
+      android:id="@+id/more"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingStart="24dp"
+      android:maxLines="1"
+      android:textColor="@color/widget_muted"
+      android:textSize="11sp"
+      android:visibility="gone" />
+</LinearLayout>

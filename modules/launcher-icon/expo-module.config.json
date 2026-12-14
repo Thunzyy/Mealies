@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["LauncherIconModule"] },
+  "android": { "modules": ["expo.modules.mealielauncher.LauncherIconModule"] }
+}

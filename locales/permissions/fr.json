@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Prenez la photo d’un plat pour l’ajouter à une recette de votre serveur Mealie.",
+    "NSPhotoLibraryUsageDescription": "Choisissez la photo d’un plat pour l’ajouter à une recette de votre serveur Mealie."
+  }
+}

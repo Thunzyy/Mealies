@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'heroui-native/styles';
+
+@layer theme {
+  :root {
+    @variant light {
+      --background: #F7F2EA;
+      --foreground: #2A2019;
+      --surface: #FFFDF9;
+      --surface-foreground: #2A2019;
+      --surface-secondary: #EFE6D9;
+      --surface-secondary-foreground: #2A2019;
+      --surface-tertiary: #F2E3D0;
+      --surface-tertiary-foreground: #88552F;
+      --muted: #6E6054;
+      --accent: #88552F;
+      --accent-icon: #88552F;
+      --accent-text: #88552F;
+      --accent-foreground: #FFFFFF;
+      --default: #EFE6D9;
+      --default-foreground: #2A2019;
+      --border: #E8DDCE;
+      --field-background: #FFFDF9;
+      --field-foreground: #2A2019;
+      --field-placeholder: #7A6B5E;
+      --field-border: #D9CBB8;
+      --focus: #88552F;
+      --danger: #A8352F;
+      --danger-foreground: #FFFFFF;
+      --success: #4D6B32;
+      --success-foreground: #FFFFFF;
+      --warning: #8A5A10;
+      --warning-foreground: #FFFFFF;
+    }
+    @variant dark {
+      --background: #16110D;
+      --foreground: #F6EEE5;
+      --surface: #211A14;
+      --surface-foreground: #F6EEE5;
+      --surface-secondary: #2C231B;
+      --surface-secondary-foreground: #F6EEE5;
+      --surface-tertiary: #3B2D20;
+      --surface-tertiary-foreground: #E9B47C;
+      --muted: #CDBDAB;
+      --accent: #E9B47C;
+      --accent-icon: #E9B47C;
+      --accent-text: #E9B47C;
+      --accent-foreground: #2A1A0C;
+      --default: #2C231B;
+      --default-foreground: #F6EEE5;
+      --border: #3E3127;
+      --field-background: #211A14;
+      --field-foreground: #F6EEE5;
+      --field-placeholder: #AE9E8C;
+      --field-border: #54443A;
+      --focus: #E9B47C;
+      --danger: #F4A9A0;
+      --danger-foreground: #2A1A0C;
+      --success: #A9CF8E;
+      --success-foreground: #2A1A0C;
+      --warning: #EBC680;
+      --warning-foreground: #2A1A0C;
+    }
+  }
+}

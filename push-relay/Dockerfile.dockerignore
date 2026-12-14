@@ -1,0 +1,5 @@
+*
+!src/lib/push/contract.ts
+!src/lib/push/copy.ts
+!push-relay/src/**
+!push-relay/migrations/**

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mealie-catalogue",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-29",
+  "compatibility_flags": ["nodejs_compat"],
+  // shared/ sits outside cms/: resolve its zod from cms/node_modules so `npm ci` in cms/ is enough and one copy is bundled.
+  "alias": { "zod": "./node_modules/zod/index.js" },
+  // Public template: set your own D1 id and route in the untracked wrangler.production.jsonc used by `npm run deploy`.
+  "workers_dev": false,
+  "routes": [{ "pattern": "catalogue.example.org", "custom_domain": true }],
+  "preview_urls": false,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/media/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "mealie-catalogue", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "mealie-catalogue-images" }],
+  "ratelimits": [{ "name": "CONTRIBUTION_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }, { "name": "AUTH_LIMIT", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }, { "name": "IMPORT_LIMIT", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }],
+  "images": { "binding": "IMAGE_TRANSFORM" },
+  // One trigger per step (notifications, analysis, image), all every minute: see src/cms-runner.ts.
+  "triggers": { "crons": ["* * * * *", "*/1 * * * *", "0-59 * * * *"] },
+  "observability": { "enabled": false }
+}

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Fotografieren Sie ein Gericht, um das Foto einem Rezept auf Ihrem Mealie-Server hinzuzufügen.",
+    "NSPhotoLibraryUsageDescription": "Wählen Sie ein Foto eines Gerichts, um es einem Rezept auf Ihrem Mealie-Server hinzuzufügen."
+  }
+}

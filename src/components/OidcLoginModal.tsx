@@ -1,0 +1,238 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import ActionButton from './ActionButton';
+import CloseButton from './CloseButton';
+import ScreenHeading from './ScreenHeading';
+import { AppAlert as Alert } from '../lib/appAlert';
+import Modal from './AppModal';
+import { WebView, WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
+import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { readOidcMessage } from '../lib/mealieSchemas';
+import { OIDC_LOGIN_PATH } from '../lib/mealieApi';
+import type { ProxyHeader } from '../lib/mealieApi';
+import { type ThemeColors, useThemedStyles, useTheme, layout } from '../theme';
+
+interface Props {
+  visible: boolean;
+  serverUrl: string;
+  proxyHeaders: ProxyHeader[];
+  providerName: string;
+  onSuccess: (token: string) => void;
+  onCancel: () => void;
+}
+
+// Detection strategy (v1.4.0, replacing the earlier document.cookie read
+// that failed in the field): instead of trying to READ the auth cookie --
+// which breaks whenever it's httpOnly, renamed, partitioned, or stored
+// differently across Mealie versions (the backend stopped setting its own
+// cookie in Nov 2025's #6601, so cookie mechanics genuinely differ between
+// versions users run) -- ask the server. Mealie's get_current_user accepts
+// the auth cookie in lieu of an Authorization header on every version
+// checked (v2-era and current), so an in-page fetch of /api/auth/refresh
+// with credentials attached succeeds exactly when the WebView holds a
+// valid session, whatever form that session's cookie takes, and the JSON
+// response hands us a fresh access_token that injected JS can always read.
+//
+// Both scripts are origin-guarded: they no-op on the identity provider's
+// own pages mid-redirect, and only probe once the WebView is back on the
+// Mealie origin. The 'manual' variant additionally reports back WHY it
+// didn't find a session (wrong origin, HTTP status, network error, or an
+// unexpected response shape) -- if this rework also fails in the field,
+// the point is to get a real diagnosis from that report instead of another
+// round of guessing blind.
+function buildProbe(serverUrl: string, expectedOrigin: string, kind: 'poll' | 'manual'): string {
+  return `
+(function() {
+  var reportNotFound = function(reason) {
+    if ('${kind}' === 'manual') {
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'not-found', reason: reason }));
+    }
+  };
+  if (window.location.origin !== ${JSON.stringify(expectedOrigin)}) {
+    reportNotFound('wrong-origin: currently on ' + window.location.href.slice(0, 200));
+    return;
+  }
+  fetch(${JSON.stringify(serverUrl)} + '/api/auth/refresh', {
+    credentials: 'include',
+    headers: { 'Accept': 'application/json' }
+  })
+    .then(function(r) {
+      if (!r.ok) { reportNotFound('http-' + r.status + ' ' + r.statusText); return { __handled: true }; }
+      return r.json();
+    })
+    .then(function(data) {
+      if (data && data.__handled) return;
+      if (data && data.access_token) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'token', token: data.access_token, via: '${kind}' }));
+      } else {
+        reportNotFound('unexpected-response: ' + JSON.stringify(data).slice(0, 150));
+      }
+    })
+    .catch(function(e) {
+      reportNotFound('fetch-error: ' + (e && e.message ? e.message : String(e)));
+    });
+})();
+true;
+`;
+}
+
+function buildPollScript(serverUrl: string, expectedOrigin: string): string {
+  return `
+(function() {
+  if (window.__mealieOidcProbe) return;
+  if (window.location.origin !== ${JSON.stringify(expectedOrigin)}) return;
+  window.__mealieOidcProbe = true;
+  var attempts = 0;
+  var interval = setInterval(function() {
+    attempts++;
+    if (attempts > 90) { clearInterval(interval); return; }
+    fetch(${JSON.stringify(serverUrl)} + '/api/auth/refresh', {
+      credentials: 'include',
+      headers: { 'Accept': 'application/json' }
+    })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (data && data.access_token) {
+          clearInterval(interval);
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'token', token: data.access_token, via: 'poll' }));
+        }
+      })
+      .catch(function() {});
+  }, 2000);
+})();
+true;
+`;
+}
+
+export default function OidcLoginModal({ visible, ...props }: Props) {
+  const { colors } = useTheme();
+  // Keep the native host mounted until its dismissal event. A fast failed
+  // validation can then transfer its notice after UIKit closes this window.
+  return <Modal visible={visible} page transparent onRequestClose={props.onCancel}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {visible && <OidcLoginContent {...props} />}
+    </View>
+  </Modal>;
+}
+
+function OidcLoginContent({ serverUrl, proxyHeaders, providerName, onSuccess, onCancel }: Omit<Props, 'visible'>) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
+  const doneRef = useRef(false);
+  const webViewRef = useRef<WebView<object>>(null);
+  // Each opening owns a fresh WebView and detection state; late messages from
+  // the previous window cannot complete a canceled login.
+  useLayoutEffect(() => {
+    doneRef.current = false;
+    return () => { doneRef.current = true; };
+  }, []);
+
+  // serverUrl may include a subpath (Mealie's SUB_PATH installs), so the
+  // fetch above uses the full serverUrl as its base while the origin guard
+  // compares only scheme+host+port, which is all location.origin carries.
+  const expectedOrigin = useMemo(() => {
+    try {
+      return new URL(serverUrl).origin;
+    } catch {
+      return serverUrl;
+    }
+  }, [serverUrl]);
+
+  const headersRecord: Record<string, string> = {};
+  proxyHeaders.forEach(h => { if (h.name.trim()) headersRecord[h.name.trim()] = h.value; });
+
+  const handleMessage = (event: WebViewMessageEvent) => {
+    if (doneRef.current) return;
+    try {
+      const data = readOidcMessage(event.nativeEvent.data, event.nativeEvent.url, serverUrl);
+      if (!data) return;
+      if (data?.type === 'token' && data.token) {
+        doneRef.current = true;
+        onSuccess(data.token);
+      } else if (data?.type === 'not-found') {
+        // `reason` is diagnostic text (origin/HTTP status/error message),
+        // deliberately not translated -- if this gets relayed back in a bug
+        // report, it needs to stay legible to whoever reads it here, not
+        // roundtrip through translation first.
+        const reason = data.reason;
+        Alert.alert(
+          t('oidc.notSignedInTitle'),
+          `${t('oidc.notSignedInMsg')}\n\n${t('oidc.diagnosticLabel')}: ${reason}`
+        );
+      }
+    } catch {
+      // Ignore malformed messages -- nothing else posts to this bridge.
+    }
+  };
+
+  // Mealie's login page redirects to itself with ?direct=1 when its own
+  // OIDC exchange fails (see login.vue's oidcAuthenticate catch block) --
+  // treat that as a clear failure signal instead of leaving the WebView
+  // open forever with no token ever arriving.
+  const handleNavStateChange = (nav: WebViewNavigation) => {
+    setLoading(nav.loading);
+    if (!doneRef.current && /[?&]direct=1(&|$)/.test(nav.url)) {
+      doneRef.current = true;
+      onCancel();
+    }
+  };
+
+  // Redundant with the poll script's own interval -- cheap insurance in
+  // case that interval never got installed on a given page load for any
+  // reason (e.g. a full-page reload racing the injection). Runs per load.
+  const handleLoadEnd = () => {
+    if (!doneRef.current) webViewRef.current?.injectJavaScript(buildProbe(serverUrl, expectedOrigin, 'poll'));
+  };
+
+  const handleManualCheck = () => {
+    webViewRef.current?.injectJavaScript(buildProbe(serverUrl, expectedOrigin, 'manual'));
+  };
+
+  return (
+      <View style={styles.container}>
+        {/* Authentication WebViews keep their full viewport; only the chrome is themed. */}
+        <ScreenHeading variant="compact" title={t('oidc.title', { provider: providerName })}
+          style={{ paddingTop: insets.top + layout.screenInset }}
+          actions={<CloseButton label={t('oidc.cancel')} onPress={onCancel} />} />
+        <View style={styles.webviewWrapper}>
+          <WebView<object>
+            ref={webViewRef}
+            style={styles.webview}
+            source={{ uri: `${serverUrl}${OIDC_LOGIN_PATH}`, headers: headersRecord }}
+            onMessage={handleMessage}
+            onNavigationStateChange={handleNavStateChange}
+            onLoadEnd={handleLoadEnd}
+            injectedJavaScript={buildPollScript(serverUrl, expectedOrigin)}
+            sharedCookiesEnabled
+            startInLoadingState
+          />
+          {loading && (
+            <View style={styles.loadingOverlay} pointerEvents="none">
+              <ActivityIndicator color={colors.primary} size="large" />
+            </View>
+          )}
+        </View>
+        {/* Manual fallback -- if the automatic detection above misses for
+            any reason, this forces an immediate server-side session check
+            instead of leaving the user stuck after they've signed in. */}
+        <View style={[styles.footer, { paddingBottom: layout.cardPadding + insets.bottom }]}>
+          <ActionButton label={t('oidc.manualContinue')} primary onPress={handleManualCheck} />
+        </View>
+      </View>
+  );
+}
+
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  webviewWrapper: { flex: 1 },
+  webview: { flex: 1 },
+  loadingOverlay: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background,
+  },
+  footer: { padding: layout.cardPadding },
+});

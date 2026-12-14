@@ -1,0 +1,3 @@
+Catalogue contract shared by the Expo app (`src/`) and the self-hostable CMS Worker (`cms/`): schemas, name normalisation, the photo alias table and the origin check.
+Both sides import it by relative path; neither side may import the other's folder (enforced by `tests/codeBoundaries.test.ts`).
+It is pure TypeScript and its only dependency is `zod`. The app resolves it from the repository root's `node_modules`. The CMS points `zod` at `cms/node_modules/zod` (`alias` in `cms/wrangler.jsonc`, `resolve.alias` in `cms/vite.config.ts`, `paths` in `cms/tsconfig.json`), so `npm ci` in `cms/` alone is enough to build and deploy it and the Worker bundles a single copy.

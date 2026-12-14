@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App palette (global.css): cream and caramel by day, espresso and saffron at night. -->
+<resources>
+  <color name="widget_background">#16110D</color>
+  <color name="widget_text">#F6EEE5</color>
+  <color name="widget_muted">#CDBDAB</color>
+  <color name="widget_accent">#E9B47C</color>
+  <color name="widget_danger">#F4A9A0</color>
+  <color name="widget_track">#3E3127</color>
+</resources>

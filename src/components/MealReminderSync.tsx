@@ -1,0 +1,29 @@
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { subscribeMealPlanChanges } from '../lib/mealPlanChanges';
+import { stopMealReminderSync, subscribeMealReminderSettings, syncMealReminders } from '../lib/notifications/service';
+
+/** Keeps the scheduled meal reminders in step with the plan while signed in. Renders nothing. */
+export default function MealReminderSync() {
+  // `t` changes with the interface language, so notification text follows it.
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    const sync = () => { syncMealReminders(t).catch(() => undefined); };
+    sync();
+    const appState = AppState.addEventListener('change', state => { if (state === 'active') sync(); });
+    const unsubscribePlan = subscribeMealPlanChanges(sync);
+    const unsubscribeSettings = subscribeMealReminderSettings(sync);
+    return () => {
+      appState.remove();
+      unsubscribePlan();
+      unsubscribeSettings();
+    };
+  }, [t]);
+
+  // Sign-out unmounts the signed-in stack: drop the reminders of that account.
+  useEffect(() => () => { stopMealReminderSync().catch(() => undefined); }, []);
+
+  return null;
+}

@@ -1,0 +1,10 @@
+{
+  "nameConflict": "Another utensil already uses this name. Open it from the list.",
+  "checking": "Checking the image library…",
+  "submitted": "Photo sent. It is waiting for review in the shared image library.",
+  "pending": "A photo for this utensil is already awaiting review.",
+  "closed": "The submission for this utensil has already been reviewed.",
+  "shareFailed": "Your utensil was saved. Save it again to retry sending to the image library. To include a photo, select it again.",
+  "sent": "Illustration requested.",
+  "unavailable": "The shared image library is unavailable."
+}

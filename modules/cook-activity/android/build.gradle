@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+expoModule {
+  canBePublished false
+}
+
+android {
+  namespace 'expo.modules.mealiecookactivity'
+}
+
+dependencies {
+  // 1.17 brings the Android 16 Live Update API (promoted ongoing, short critical text).
+  implementation 'androidx.core:core:1.17.0'
+}

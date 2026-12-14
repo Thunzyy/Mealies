@@ -1,0 +1,15 @@
+{
+  "foodPhoto": "Image de l’aliment",
+  "toolPhoto": "Image de l’ustensile",
+  "addToolPhoto": "Choisir une photo",
+  "replaceToolPhoto": "Changer de photo",
+  "removeToolPhoto": "Retirer ma photo",
+  "toolPhotoPickFailed": "Choisis une autre image de moins de 10 Mio.",
+  "toolPhotoSaveFailed": "La fiche est enregistrée. Sa photo personnelle n’a pas pu être modifiée. Tu peux réessayer depuis la fiche.",
+  "addTool": "Ajouter un ustensile",
+  "deleteItem": "Supprimer {{name}}",
+  "deleteToolQuestion": "Supprimer « {{name}} » du catalogue des ustensiles ?",
+  "manageFoods": "Gérer les ingrédients",
+  "manageLabels": "Gérer les étiquettes",
+  "manageTools": "Gérer les ustensiles"
+}

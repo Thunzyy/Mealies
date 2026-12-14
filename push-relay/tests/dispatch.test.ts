@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { tick, type ExpoMessage, type ExpoStatus, type PushTransport } from '../src/dispatch.ts';
+import { PushStore, type Caller } from '../src/store.ts';
+import { openSqlite } from '../src/sqlite-db.ts';
+import { pushToken, uuid } from './helpers.ts';
+
+const start = Date.UTC(2026, 11, 9, 12);
+const author: Caller = { id: uuid(1), channel: 'o:house', manager: false };
+
+async function setup(devices = 1) {
+  const store = new PushStore(await openSqlite(':memory:'));
+  for (let n = 0; n < devices; n++) {
+    await store.register('d' + n, { ...author, id: uuid(10 + n) }, { token: pushToken(n), language: 'fr', activate: true }, start - 1000);
+  }
+  const sent: ExpoMessage[][] = [];
+  const receiptCalls: string[][] = [];
+  const transport: PushTransport & { tickets: (messages: ExpoMessage[]) => ExpoStatus[]; receipt: ExpoStatus } = {
+    tickets: messages => messages.map((_, index) => ({ status: 'ok', id: 'ticket-' + sent.length + '-' + index })),
+    receipt: { status: 'ok' },
+    async send(messages) { sent.push(messages); return this.tickets(messages); },
+    async receipts(ids) { receiptCalls.push(ids); return Object.fromEntries(ids.map(id => [id, this.receipt])); },
+  };
+  const event = (n: number, at = start) => store.acceptEvent(author, null, {
+    id: uuid(100 + n), kind: 'shoppingItemAdded', target: { screen: 'shopping' }, occurredAt: at,
+  }, at);
+  return { store, transport, sent, receiptCalls, event };
+}
+
+test('a stale job from another channel is discarded before delivery', async () => {
+  const { store, transport, sent, event } = await setup();
+  await event(1);
+  await store.db.prepare("UPDATE devices SET channel = 'o:new' WHERE id = 'd0'").run();
+  await tick(store, transport, start);
+  assert.equal(sent.length, 0);
+  assert.equal((await store.db.prepare('SELECT state FROM messages').first<{ state: string }>())?.state, 'dead');
+});
+
+test('sends generic copy, then checks the receipt fifteen minutes later', async () => {
+  const { store, transport, sent, receiptCalls, event } = await setup();
+  await event(1);
+  await tick(store, transport, start);
+  assert.equal(sent.length, 1);
+  const [message] = sent[0];
+  assert.equal(message.to, pushToken(0));
+  assert.equal(message.title, 'Article ajouté');
+  assert.equal(message.channelId, 'mealie-shopping');
+  assert.equal(message.data.installation, 'd0');
+  assert.equal(message.collapseId, message.data.message);
+  await tick(store, transport, start + 14 * 60_000);
+  assert.equal(receiptCalls.length, 0);
+  await tick(store, transport, start + 15 * 60_000);
+  assert.deepEqual(receiptCalls, [['ticket-1-0']]);
+  assert.equal((await store.db.prepare('SELECT state FROM messages').first<{ state: string }>())?.state, 'done');
+});
+
+test('sends at most 100 messages per Expo request', async () => {
+  const { store, transport, sent, event } = await setup(64);
+  for (let n = 0; n < 2; n++) await event(n);
+  await tick(store, transport, start);
+  assert.deepEqual(sent.map(batch => batch.length), [100, 28]);
+});
+
+test('a device Expo no longer knows is disabled', async () => {
+  const { store, transport, event } = await setup();
+  transport.tickets = messages => messages.map(() => ({ status: 'error', details: { error: 'DeviceNotRegistered' } }));
+  await event(1);
+  await tick(store, transport, start);
+  const device = await store.device('d0');
+  assert.equal(device?.enabled, false);
+  assert.equal(device?.token, null);
+});
+
+test('rate limits and failures retry, expired authorisations die', async () => {
+  const { store, transport, sent, event } = await setup();
+  transport.tickets = messages => messages.map(() => ({ status: 'error', details: { error: 'MessageRateExceeded' } }));
+  await event(1);
+  await tick(store, transport, start);
+  transport.tickets = messages => messages.map(() => ({ status: 'ok', id: 'later' }));
+  await tick(store, transport, start + 30_000);
+  assert.equal(sent.length, 2, 'retried after 30 s');
+  const { store: other, transport: failing, sent: none, event: late } = await setup();
+  failing.send = async () => { throw new Error('offline'); };
+  await late(2);
+  for (const at of [0, 0.5, 1.5, 3.5, 7.5]) await tick(other, failing, start + at * 60_000);
+  failing.send = async messages => { none.push(messages); return messages.map(() => ({ status: 'ok', id: 'late' })); };
+  await tick(other, failing, start + 15.5 * 60_000);
+  assert.equal(none.length, 1, 'an Expo outage of several minutes is retried');
+  const { store: expired, transport: down, sent: never, event: old } = await setup();
+  down.send = async () => { throw new Error('offline'); };
+  await old(3);
+  for (const at of [0, 0.5, 1.5, 3.5, 7.5]) await tick(expired, down, start + at * 60_000);
+  down.send = async messages => { never.push(messages); return []; };
+  await tick(expired, down, start + 31 * 60_000);
+  assert.equal(never.length, 0);
+  assert.equal((await expired.db.prepare('SELECT state FROM messages').first<{ state: string }>())?.state, 'dead',
+    'not sent within its thirty-minute window');
+});
+
+test('concurrent ticks send each message once', async () => {
+  const { store, transport, sent, event } = await setup(3);
+  await event(1);
+  await Promise.all([tick(store, transport, start), tick(store, transport, start)]);
+  assert.equal(sent.flat().length, 3);
+});

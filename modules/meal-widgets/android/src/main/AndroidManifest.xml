@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name="expo.modules.mealiemealwidgets.NextMealWidgetProvider" android:exported="false" android:label="@string/meal_widget_next_name">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/meal_widget_next" />
+    </receiver>
+    <receiver android:name="expo.modules.mealiemealwidgets.TodayWidgetProvider" android:exported="false" android:label="@string/meal_widget_today_name">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/meal_widget_today" />
+    </receiver>
+    <receiver android:name="expo.modules.mealiemealwidgets.CaloriesWidgetProvider" android:exported="false" android:label="@string/meal_widget_calories_name">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/meal_widget_calories" />
+    </receiver>
+    <!-- Redraws at each change of the next meal, and when the clock or time zone changes. -->
+    <receiver android:name="expo.modules.mealiemealwidgets.MealWidgetsTickReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>
