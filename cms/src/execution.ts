@@ -1,4 +1,8 @@
 export type Runner = 'cms' | 'server' | 'pc';
+// The CMS reports from a minute cron. PC and server relays report more often.
+export function executorOnline(runner: Runner, lastSeen: string | null, now: number) {
+  return !!lastSeen && now - Date.parse(lastSeen) < (runner === 'cms' ? 180_000 : 75_000);
+}
 export type AnalysisEngine = 'codex' | 'claude' | 'grok' | 'openai' | 'anthropic' | 'gemini';
 export type ImageEngine = 'codex' | 'grok' | 'openai' | 'gemini';
 

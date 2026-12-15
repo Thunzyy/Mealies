@@ -1,16 +1,12 @@
 import { entrySchema, manifestSchema, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
 import { getSettings } from './generation';
-import { apiEngine, type Runner } from './execution';
+import { apiEngine, executorOnline, type Runner } from './execution';
 import { providerKey, type ApiProvider } from './providers';
 import { loadNotificationSettings, loadNotificationState } from './notifications/store';
 import { hasUnpublishedChanges } from './publication-state';
 
 const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 30;
-// Same threshold as the relay check in batches.ts.
-const RELAY_STALE_MS = 75_000;
-// The CMS touches its presence from a cron step, so it is seen less often.
-const CMS_STALE_MS = 180_000;
 
 export type TaskStatus = { runner: Runner; state: 'online' | 'offline' | 'missingKey'; lastSeen: string | null; automatic: boolean };
 
@@ -61,7 +57,7 @@ export function buildOverview(input: OverviewInput): Overview {
     const seen = input.executorSeen[runner] ?? null;
     const time = seen === null ? Number.NaN : Date.parse(seen);
     const valid = !Number.isNaN(time);
-    const fresh = valid && now.getTime() - time < (runner === 'cms' ? CMS_STALE_MS : RELAY_STALE_MS);
+    const fresh = executorOnline(runner, seen, now.getTime());
     const missingKey = runner === 'cms' && apiEngine(engine) && !input.apiKeys[engine];
     return { runner, state: missingKey ? 'missingKey' : fresh ? 'online' : 'offline', lastSeen: valid ? seen : null, automatic: settings.automaticGeneration };
   };

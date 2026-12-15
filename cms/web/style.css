@@ -389,3 +389,11 @@ details[open]>summary::before{transform:rotate(90deg)}
 .editor-footer .danger{color:#f87171;border-color:#5c3232}
 .editor-footer .danger:hover{background:#311f1f;color:#ffa4a4}
 @media(max-width:800px){.editor-footer{align-items:stretch}}
+
+.generation-status{display:grid;justify-items:start;gap:4px;line-height:1.55;font-size:13px;margin:2px 0 12px;overflow-wrap:anywhere}
+.generation-status strong{font-weight:550}
+.generation-status time{font-size:12px;color:#aaa;font-variant-numeric:tabular-nums;text-wrap:pretty}
+.generation-status span{color:#efc17d;text-wrap:pretty}
+.generation-status[data-phase=failed] :is(span,strong){color:#ffa4a4}
+.generation-status:is([data-phase=running],[data-phase=completed]) strong{color:var(--brand)}
+.image-section>div:last-child{min-width:0}
