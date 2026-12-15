@@ -172,7 +172,7 @@ Behaviour:
 - A request already announced is not announced again (immediate and grouped rhythms).
 - Enabling notifications marks the requests already pending as announced, so the existing backlog does not trigger a mail.
 - After 3 consecutive failures, the CMS retries at most once every 15 minutes. The last send and the last error are shown in the panel.
-- Each mail gives the pending totals (names, photos), lists up to 20 new requests, and links to the CMS when `PUBLIC_ORIGIN` is set (see Authentication).
+- Notifications include HTML and plain text with pending totals and up to 20 new requests. Set `PUBLIC_ORIGIN` to the CMS origin without a trailing slash (for example `https://cms.example.org`) to link directly to Contributions after sign-in. Without it, notifications omit the link.
 - « Envoyer un e-mail de test » sends a test message with the saved settings; save your changes first.
 
 ## Import from the public bank

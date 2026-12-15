@@ -114,32 +114,59 @@ test('settings schema validates shapes and completeness', () => {
 });
 
 const request = (id: number, patch: Partial<PendingRequest> = {}): PendingRequest => ({ contributionId: id, kind: 'name', itemKind: 'food', name: `Aliment ${id}`, language: 'fr', createdAt: '2026-06-10T09:00:00Z', ...patch });
-const mail = (newRequests: readonly PendingRequest[], reason: 'immediate' | 'grouped' | 'daily', cmsOrigin: string | null = 'https://cms.example.com', totals = { names: 4, photos: 2 }) =>
-  composeMail({ newRequests, totals, reason, settings: settings(), cmsOrigin });
+const mail = (newRequests: readonly PendingRequest[], cmsOrigin: string | null = 'https://cms.example.com', totals = { names: 4, photos: 2 }) =>
+  composeMail({ newRequests, totals, cmsOrigin });
 
 test('compose subjects are singular or plural', () => {
-  assert.equal(mail([request(1)], 'immediate').subject, 'Mealie CMS : 1 nouvelle demande');
-  assert.equal(mail([request(1), request(2)], 'grouped').subject, 'Mealie CMS : 2 nouvelles demandes');
-  assert.equal(mail([], 'daily', null, { names: 1, photos: 0 }).subject, 'Mealie CMS : 1 demande en attente');
-  assert.equal(mail([], 'daily', null).subject, 'Mealie CMS : 6 demandes en attente');
+  assert.equal(mail([request(1)]).subject, 'Mealie CMS : 1 nouvelle demande');
+  assert.equal(mail([request(1), request(2)]).subject, 'Mealie CMS : 2 nouvelles demandes');
+  assert.equal(mail([], null, { names: 1, photos: 0 }).subject, 'Mealie CMS : 1 demande en attente');
+  assert.equal(mail([], null).subject, 'Mealie CMS : 6 demandes en attente');
 });
 
 test('compose lists at most 20 requests then summarises', () => {
-  const text = mail(Array.from({ length: 25 }, (_, i) => request(i + 1)), 'grouped').text;
+  const { text, html } = mail(Array.from({ length: 25 }, (_, i) => request(i + 1)));
   assert.equal(text.split('\n').filter(line => line.startsWith('- [')).length, 20);
   assert.ok(text.includes('… et 5 autres'));
-  assert.ok(!mail([request(1)], 'grouped').text.includes('… et'));
+  assert.match(html, /Aliment 20/);
+  assert.doesNotMatch(html, /Aliment 21/);
+  assert.match(html, /… et 5 autres/);
+  assert.ok(!mail([request(1)]).text.includes('… et'));
 });
 
 test('compose body wording, photo suffix and link', () => {
-  const text = mail([request(1), request(2, { kind: 'photo', itemKind: 'tool', name: 'Fouet', language: 'en' })], 'immediate').text;
+  const { text, html } = mail([request(1), request(2, { kind: 'photo', itemKind: 'tool', name: 'Fouet', language: 'en' })]);
   assert.ok(text.includes('6 en attente : 4 noms, 2 photos à examiner'));
   assert.ok(text.includes('- [Aliment] Aliment 1 (FR)\n'));
   assert.ok(text.includes('- [Ustensile] Fouet (EN) — photo à examiner'));
   assert.ok(!text.includes('Aliment 1 (FR) —'));
-  assert.ok(text.includes('Ouvrir le CMS : https://cms.example.com'));
-  assert.ok(text.includes('Réglages → Notifications par e-mail'));
-  assert.ok(!mail([request(1)], 'immediate', null).text.includes('Ouvrir le CMS'));
+  assert.ok(text.includes('Ouvrir le CMS : https://cms.example.com/?tab=contributions'));
+  assert.ok(html.includes('href="https://cms.example.com/?tab=contributions"'));
+  assert.match(html, /Fouet/);
+  assert.match(html, /Photo à examiner/);
+  assert.match(html, /Ustensile/);
+  assert.doesNotMatch(text + html, /Vous recevez ce message|Réglages|Notifications par e-mail/);
+});
+
+test('notification markup escapes names and languages and accepts only a configured web origin', () => {
+  const raw = request(1, { name: '<img src=x> & "Sel"', language: 'en<svg>' });
+  const { html } = mail([raw], 'https://cms.example.org:8443/');
+  assert.match(html, /&lt;img src=x&gt; &amp; &quot;Sel&quot;/);
+  assert.match(html, /EN&lt;SVG&gt;/);
+  assert.doesNotMatch(html, /<img|<svg/i);
+  assert.ok(html.includes('href="https://cms.example.org:8443/?tab=contributions"'));
+  for (const origin of [null, '', 'not a URL', 'javascript:alert(1)', 'https://a:b@cms.example.org', 'https://cms.example.org/?key=x']) {
+    const result = mail([raw], origin);
+    assert.doesNotMatch(result.text + result.html, /Ouvrir le CMS|href=/);
+  }
+});
+
+test('a daily reminder with no new requests shows the backlog and link only', () => {
+  const { html, text } = mail([], 'https://cms.example.org', { names: 0, photos: 1 });
+  assert.match(html, /1 demande en attente/);
+  assert.match(html, /1 photo/);
+  assert.match(html, /Ouvrir le CMS/);
+  assert.doesNotMatch(html + text, /nouvelle demande/i);
 });
 
 test('the sender name is optional and cannot break the quoted From header', () => {

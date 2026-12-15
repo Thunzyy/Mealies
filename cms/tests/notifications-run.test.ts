@@ -30,7 +30,7 @@ async function addContribution(db: D1Database, name: string): Promise<number> {
   return row!.id;
 }
 
-type Call = { password: string | null; subject: string; text: string };
+type Call = { password: string | null } & Parameters<MailSender>[2];
 interface Recorder { send: MailSender; calls: Call[] }
 function recorder(): Recorder {
   const calls: Call[] = [];
@@ -46,6 +46,8 @@ test('sends once and marks the included requests', async () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0]!.password, 'pw');
     assert.match(calls[0]!.text, /Ail/);
+    assert.ok(calls[0]!.html?.includes('href="https://cms.example.com/?tab=contributions"'));
+    assert.ok(calls[0]!.html?.includes('Ail'));
     assert.match(calls[0]!.text, /https:\/\/cms\.example\.com/);
     assert.deepEqual([...await notifiedKeys(db)], [`${id}:name`]);
     const state = await loadNotificationState(db);

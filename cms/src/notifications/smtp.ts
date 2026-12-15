@@ -1,9 +1,9 @@
 import { LogLevel, WorkerMailer, type WorkerMailerOptions } from 'worker-mailer';
 import { mailSender, type NotificationSettings } from './settings';
 
-export type MailSender = (settings: NotificationSettings, password: string | null, mail: { subject: string; text: string }) => Promise<void>;
+export type MailSender = (settings: NotificationSettings, password: string | null, mail: { subject: string; text: string; html?: string }) => Promise<void>;
 
-// worker-mailer encodes the subject (RFC 2047) and sends the text part as UTF-8 quoted-printable by itself.
+// worker-mailer sends both bodies as multipart/alternative when HTML is supplied.
 export const sendWithWorkerMailer: MailSender = async (settings, password, mail) => {
   const options: WorkerMailerOptions = {
     host: settings.smtpHost,
@@ -21,5 +21,6 @@ export const sendWithWorkerMailer: MailSender = async (settings, password, mail)
     to: settings.recipient,
     subject: mail.subject,
     text: mail.text,
+    html: mail.html,
   });
 };

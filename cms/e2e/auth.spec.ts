@@ -32,9 +32,11 @@ test('email/password persists through F5 and a real browser restart, then logout
     await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:'../.local-data/cms-login-mobile.png',fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await page.goto('/?tab=contributions');
     await page.getByLabel('Identifiant',{exact:true}).fill(testEmail);
     await page.getByLabel('Mot de passe',{exact:true}).fill(testPassword);
     await page.getByRole('button',{name:'Se connecter',exact:true}).click();
     await expect(page.getByRole('button',{name:'Ingrédients et ustensiles',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Contributions',exact:true})).toHaveAttribute('aria-current','page');
   } finally { await context.close(); await rm(profile,{recursive:true,force:true}); }
 });

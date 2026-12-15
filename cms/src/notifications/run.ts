@@ -43,8 +43,6 @@ export async function runNotifications(env: { DB: D1Database; PUBLIC_ORIGIN?: st
     const mail = composeMail({
       newRequests,
       totals: { names: pending.filter(request => request.kind === 'name').length, photos: pending.filter(request => request.kind === 'photo').length },
-      reason: decision.reason,
-      settings,
       cmsOrigin: env.PUBLIC_ORIGIN ?? null,
     });
     const at = now.toISOString();

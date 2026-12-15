@@ -44,7 +44,8 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
   const [language, setLanguage] = useState('fr');
   const [languageDraft, setLanguageDraft] = useState('');
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>('catalogue');
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'contributions' ? 'contributions' : 'catalogue');
   const [contributionCounts, setContributionCounts] = useState<ContributionCounts|null>(null);
   const [contributionCountError, setContributionCountError] = useState(false);
   const [contributionPulse, setContributionPulse] = useState(0);
