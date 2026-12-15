@@ -397,3 +397,15 @@ details[open]>summary::before{transform:rotate(90deg)}
 .generation-status[data-phase=failed] :is(span,strong){color:#ffa4a4}
 .generation-status:is([data-phase=running],[data-phase=completed]) strong{color:var(--brand)}
 .image-section>div:last-child{min-width:0}
+
+.relay-help{margin-top:16px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.relay-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.relay-heading button{display:inline-flex;align-items:center;gap:7px;min-height:44px;background:transparent;border:none;padding:0;font:inherit;font-weight:500}
+.relay-heading button svg{color:#aaa}
+.relay-heading button:hover svg,.relay-heading button[aria-expanded=true] svg,.relay-heading span[data-connected=true]{color:var(--brand)}
+.relay-heading span[data-connected=false]{color:#efc17d}
+#relay-guide{max-width:65ch;color:#c5c5c5}
+#relay-guide p{margin:0 0 10px}
+#relay-guide ol{list-style:decimal;padding-left:20px;margin:12px 0 16px}
+#relay-guide li+li{margin-top:6px}
+#relay-guide .error{margin:10px 0 0}

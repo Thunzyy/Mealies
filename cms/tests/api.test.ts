@@ -16,6 +16,10 @@ test('D1/R2 flow: auth, upload, concurrency, publication, translations, rollback
   assert.equal((await call('/api/admin/entries', 'GET', undefined, 'invalid')).status, 401);
   assert.equal((await call('/api/admin/usage', 'GET', undefined, '')).status, 401);
   assert.equal((await call('/api/admin/usage', 'GET', undefined, automation)).status, 403);
+  assert.equal((await call('/api/admin/relay', 'GET', undefined, automation)).status, 403);
+  const relay = await call('/api/admin/relay');
+  assert.equal(relay.headers.get('cache-control'), 'no-store');
+  z.object({connected:z.boolean(),lastSeen:z.string().nullable()}).strict().parse(await relay.json());
   const usage = await call('/api/admin/usage');
   assert.equal(usage.status, 200); assert.equal(usage.headers.get('cache-control'), 'no-store');
   assert.equal(z.object({ limits: z.object({ storageBytes: z.number() }) }).parse(await usage.json()).limits.storageBytes, 5_000_000_000);
