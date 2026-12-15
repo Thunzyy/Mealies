@@ -126,6 +126,7 @@
           }
         }
       ],
+      "./plugins/withNotificationPhotos.js",
       "./plugins/withGradleMemory.js",
       "./plugins/withAndroidFirebase.js",
       "./plugins/withLauncherIcons.js",

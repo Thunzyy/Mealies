@@ -96,14 +96,18 @@ export const pushPreview = z.strictObject({
 });
 export type PushPreview = z.infer<typeof pushPreview>;
 
+// One flattened JPEG, well below the 96 KB relay request limit, including base64 overhead.
+export const photoSide = 256;
+export const maxPhotoCharacters = 64_000;
 export const clientEvent = z.strictObject({
+  photo: z.base64().max(maxPhotoCharacters).optional(),
   id: z.uuidv4(), kind: eventKind, target, preview: pushPreview.optional(), occurredAt: z.int().nonnegative(),
 }).refine(event => event.target.screen === eventScreens.get(groupForEvent(event.kind)));
 export type ClientEvent = z.infer<typeof clientEvent>;
 
 export const relayMode = z.enum(['verified', 'open']);
 export type RelayMode = z.infer<typeof relayMode>;
-export const relayAvailability = z.object({ version: z.literal(1), available: z.boolean(), mode: relayMode.optional(), previews: z.boolean().optional() });
+export const relayAvailability = z.object({ version: z.literal(1), available: z.boolean(), mode: relayMode.optional(), previews: z.boolean().optional(), photos: z.boolean().optional() });
 
 const installationId = z.string().regex(/^[a-f0-9]{64}$/);
 export const notificationData = z.object({

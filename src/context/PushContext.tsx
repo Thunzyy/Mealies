@@ -18,7 +18,8 @@ import {
   type PushPreferenceChange, type PushStatus, type PushTarget,
 } from '../lib/push/contract';
 import { pushCopy, pushGroupLabel, pushLanguage } from '../lib/push/copy';
-import { observeMealieWrites } from '../lib/push/activity';
+import { useCatalogue } from './CatalogueContext';
+import { observeMealieWrites, type Activity } from '../lib/push/activity';
 import { flushActivities, reportActivities } from '../lib/push/outbox';
 import { installNotificationHandler, requestPermission } from '../lib/notifications/service';
 
@@ -72,6 +73,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
 function usePushSession(account: string, choices: string, managedPush: string | undefined) {
   const { serverUrl, token, user } = useAuth();
+  const catalogue = useCatalogue();
   const { i18n } = useTranslation();
   const locale = pushLanguage(i18n.resolvedLanguage ?? i18n.language);
   const copy = pushCopy(locale);
@@ -270,6 +272,8 @@ function usePushSession(account: string, choices: string, managedPush: string | 
 
   useEffect(() => {
     if (!nativeBuild || !managedPush || !expoProjectId() || !account || !scope.token) return;
+    const picture = (activity: Activity) => import('../lib/push/photos')
+      .then(module => module.notificationPhoto(scope, activity, user ?? undefined, catalogue)).catch(() => undefined);
     const stop = observeMealieWrites((identity, activities, result) => {
       if (!scope.isCurrent() || identity.token !== scope.token
         || pushServerUrl(identity.serverUrl) !== pushServerUrl(scope.serverUrl)) return;
@@ -282,20 +286,27 @@ function usePushSession(account: string, choices: string, managedPush: string | 
       const actor = previewLabel(user?.fullName) ?? previewLabel(user?.username);
       void Promise.all(activities.map(async activity => {
         let name = activity.preview?.name;
-        const { target } = activity;
+        let recipeId = activity.recipeId;
+        const { target, kind } = activity;
         // URL and photo imports return a slug only. Share the detail screen's in-flight read.
-        if (!name && activity.kind === 'recipeCreated' && target.screen === 'recipes' && target.slug) {
+        if (kind === 'recipeCreated' && target.screen === 'recipes' && target.slug) {
           const recipe = await api.getRecipe(target.slug).catch(() => undefined);
-          if (recipe && recipe.groupId === user?.groupId) name = previewLabel(recipe.name);
+          if (recipe && recipe.groupId === user?.groupId) {
+            name = previewLabel(recipe.name) ?? name;
+            recipeId = recipe.id;
+          }
         }
-        return { ...activity, preview: { ...activity.preview, actor, name } };
+        const photo = activity.photo ?? await picture({ ...activity, recipeId });
+        return { kind, target, photo, preview: { ...activity.preview, actor, name } };
       })).then(events => reportActivities(account, scope, events)).catch(() => {});
-    });
+    }, async recipeId => ({
+      scope, photo: await picture({ kind: 'recipeDeleted', target: { screen: 'recipes' }, recipeId }),
+    }));
     const retry = setInterval(() => {
       if (AppState.currentState === 'active') void flushActivities(account, scope).catch(() => {});
     }, 20_000);
     return () => { stop(); clearInterval(retry); };
-  }, [account, scope, user?.groupId, user?.householdId, user?.fullName, user?.username]);
+  }, [account, scope, user, catalogue]);
 
   useEffect(() => {
     if (!nativeBuild || !account || !scope.token) return;

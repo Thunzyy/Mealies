@@ -14,6 +14,8 @@ export interface ExpoMessage {
   title: string;
   body: string;
   data: z.infer<typeof notificationData>;
+  richContent?: { image: string };
+  mutableContent?: true;
   ttl: number;
   priority: 'high';
   sound: 'default';
@@ -81,16 +83,18 @@ const verbs = {
 function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage) {
   const stored = JSON.parse(job.target);
   const destination = target.parse(stored);
+  const image = z.url({ protocol: /^https$/ }).optional().parse(stored.photoUrl);
+  const attachment = image ? { richContent: { image }, mutableContent: true as const } : {};
   const { actor, name, list } = pushPreview.optional().parse(stored.preview) ?? {};
   const date = destination.screen === 'planning'
     ? new Date(destination.date).toLocaleDateString(lang, { timeZone: 'UTC', day: 'numeric', month: 'short' }) : undefined;
   const title = [eventLabel(kind, lang), destination.screen === 'shopping' ? list : date].filter(Boolean).join(' · ');
   const subject = name || (destination.screen === 'recipes' ? destination.slug?.replace(/[-_]+/g, ' ') : undefined);
-  if (!actor || !subject) return { title, body: subject || actor || pushCopy(lang).openApp };
+  if (!actor || !subject) return { ...attachment, title, body: subject || actor || pushCopy(lang).openApp };
   const verb = verbs[lang][actions[kind]];
   const body = lang === 'de' ? actor + ' hat „' + subject + '“ ' + verb + '.'
     : actor + ' ' + verb + (lang === 'fr' ? ' « ' + subject + ' ».' : ' “' + subject + '”.');
-  return { title, body };
+  return { ...attachment, title, body };
 }
 
 async function send(store: PushStore, transport: PushTransport, jobs: PushJob[], now: number) {

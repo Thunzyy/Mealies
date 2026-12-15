@@ -6,7 +6,7 @@ test('sqlite adapter applies the migrations', async () => {
   const db = await openSqlite(':memory:');
   const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'd1_%' AND name NOT LIKE 'sqlite_%' ORDER BY name").all<{ name: string }>();
   assert.deepEqual(tables.results.map(row => row.name),
-    ['devices', 'instances', 'messages', 'revoked_devices', 'seen_events']);
+    ['devices', 'instances', 'messages', 'notification_photos', 'revoked_devices', 'seen_events']);
 });
 
 test('sqlite adapter batch is atomic', async () => {

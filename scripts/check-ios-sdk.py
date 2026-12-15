@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 
 def verify(read, platform):
-    for path in ("Info.plist", "PlugIns/ExpoWidgetsTarget.appex/Info.plist"):
+    for path in ("Info.plist", "PlugIns/ExpoWidgetsTarget.appex/Info.plist", "PlugIns/MealieNotificationService.appex/Info.plist"):
         info = plistlib.loads(read(path))
         sdk = info.get("DTSDKName", "")
         print(f"{info['CFBundleIdentifier']} built with {sdk}", flush=True)

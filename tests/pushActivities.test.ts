@@ -36,6 +36,7 @@ test('only the added recipes are shown for a grocery batch', () => {
   const [event] = activitiesForWrite(shopping + 'lists/' + listId + '/recipe', 'POST', result,
     { screen: 'shopping', listId, recipeIds: ['Soup'] });
   assert.deepEqual(event.preview, { name: 'Soup', list: 'Weekend' });
+  assert.equal(event.recipeId, 'Soup');
 });
 
 test('confirmed recipe, meal, cookbook and member activities use names and retain safe destinations', () => {
@@ -47,6 +48,17 @@ test('confirmed recipe, meal, cookbook and member activities use names and retai
   assert.equal(activitiesForWrite('/api/recipes', 'POST', 'tarte', { screen: 'recipes', name: 'Tarte' })[0].preview?.name, 'Tarte');
   assert.equal(activitiesForWrite('/api/households/cookbooks', 'POST', { name: 'Lunch' })[0].preview?.name, 'Lunch');
   assert.equal(activitiesForWrite('/api/admin/users', 'POST', { username: 'Camille' })[0].preview?.name, 'Camille');
+});
+
+test('picture references are local lookup hints and do not enter navigation data', () => {
+  const date = '2026-12-20';
+  const [meal] = activitiesForWrite('/api/households/mealplans', 'POST', { date, recipe: { id: listId, name: 'Tarte' } });
+  assert.equal(meal.recipeId, listId);
+  assert.deepEqual(meal.target, { screen: 'planning', date });
+  const [removed] = activitiesForWrite('/api/recipes/tarte', 'DELETE', undefined,
+    { screen: 'recipes', photo: 'YWJj', name: 'Tarte' });
+  assert.equal(removed.photo, 'YWJj');
+  assert.deepEqual(removed.target, { screen: 'recipes' });
 });
 
 test('previews are bounded, single-line and reject sensitive or arbitrary fields', () => {

@@ -16,6 +16,7 @@ interface NavigationContext {
   returnTab: undefined;
   slug: string;
   name: string;
+  recipe: { id: string };
   api: { deleteRecipe: (slug: string) => Promise<void> };
   navigation: { getParent: () => undefined; dispatch: (action: Action) => void; goBack: () => void };
   Alert: { alert: (title: string, message?: string, buttons?: AppAlertButton[], options?: AppAlertOptions) => void };
@@ -47,7 +48,7 @@ function harness(rejectDelete = false) {
     settle = () => rejectDelete ? reject(new Error('Synthetic deletion failure')) : resolve();
   });
   const context: NavigationContext = {
-    Error, recipeDeleted, abandonTimer: { current: false }, timerNeedsAttention: true, returnTab: undefined, slug: 'synthetic-recipe', name: 'Synthetic recipe',
+    Error, recipeDeleted, abandonTimer: { current: false }, timerNeedsAttention: true, returnTab: undefined, slug: 'synthetic-recipe', name: 'Synthetic recipe', recipe: { id: 'synthetic-id' },
     api: { deleteRecipe: slug => { deletions.push(slug); return deletion; } },
     navigation: {
       getParent: () => undefined,

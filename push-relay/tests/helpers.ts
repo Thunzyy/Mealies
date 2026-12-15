@@ -4,7 +4,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import type { Db } from '../src/db.ts';
 import { openSqlite } from '../src/sqlite-db.ts';
 
-const tables = ['messages', 'devices', 'revoked_devices', 'seen_events', 'instances'];
+const tables = ['notification_photos', 'messages', 'devices', 'revoked_devices', 'seen_events', 'instances'];
 let miniflare: Miniflare | undefined;
 let d1: Promise<Db> | undefined;
 after(() => miniflare?.dispose());

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import type { PhotoSession } from './mealPhotos';
 import { api } from '../mealieApi';
 import { resetDayMealHours, withMealHour } from './mealHours';
 import { mealReminderSchedule, mealReminderText, reminderRange, type MealReminder, type ReminderText } from './mealReminders';
@@ -113,6 +114,7 @@ export async function cancelMealReminders(): Promise<void> {
 
 async function scheduleMealReminders(
   reminders: MealReminder[], text: (reminder: MealReminder) => ReminderText, channel: string,
+  photos: Map<string, string>, active: () => boolean,
 ): Promise<void> {
   if (Platform.OS === 'web') return;
   await cancelMealReminders();
@@ -120,12 +122,21 @@ async function scheduleMealReminders(
   await ensureChannel(channel);
   for (const reminder of reminders) {
     try {
+      if (!active()) return;
       const { title, body } = text(reminder);
-      await Notifications.scheduleNotificationAsync({
-        identifier: reminder.id,
-        content: { title, body, data: { target: 'MealPlan' } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.fireAt, channelId: REMINDER_CHANNEL },
-      });
+      const name = photos.get(reminder.id);
+      const attachments = name && Platform.OS === 'ios'
+        ? await import('./mealPhotos').then(module => module.attachment(name)).catch(() => undefined) : undefined;
+      const data = name && Platform.OS === 'android' ? { target: 'MealPlan', mealPhoto: name } : { target: 'MealPlan' };
+      const trigger = { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.fireAt, channelId: REMINDER_CHANNEL } as const;
+      const request = { identifier: reminder.id, content: { title, body, data }, trigger };
+      if (attachments) {
+        try {
+          await Notifications.scheduleNotificationAsync({ ...request, content: { ...request.content, attachments } });
+          continue;
+        } catch { /* Retry without the attachment under the same identifier. */ }
+      }
+      await Notifications.scheduleNotificationAsync(request);
     } catch {
       // One failed reminder must not drop the others.
     }
@@ -139,7 +150,7 @@ let generation = 0;
 // Counts sync requests so a sign-out can tell whether a new session asked for one meanwhile.
 let requests = 0;
 
-async function runMealReminderSync(t: Translate): Promise<void> {
+async function runMealReminderSync(t: Translate, session?: PhotoSession): Promise<void> {
   if (Platform.OS === 'web') return;
   // The former repeating daily reminder is superseded by the per-meal ones.
   await Notifications.cancelScheduledNotificationAsync(MEAL_REMINDER_ID).catch(() => undefined);
@@ -160,7 +171,10 @@ async function runMealReminderSync(t: Translate): Promise<void> {
     }
   }
   if (!prefs.mealReminder || !granted) {
-    if (started === generation) await cancelMealReminders();
+    if (started === generation) {
+      await cancelMealReminders();
+      if (session) await import('./mealPhotos').then(module => module.pruneMealPhotos(new Set())).catch(() => {});
+    }
     return;
   }
   const now = new Date();
@@ -172,27 +186,35 @@ async function runMealReminderSync(t: Translate): Promise<void> {
     return; // Offline or server error: keep the reminders already scheduled.
   }
   if (started !== generation) return;
-  await scheduleMealReminders(mealReminderSchedule(items, prefs, now), reminder => mealReminderText(reminder, t), t('appNotifications.channel'));
+  const reminders = mealReminderSchedule(items, prefs, now);
+  const active = () => started === generation;
+  const images = session ? await import('./mealPhotos').then(module => module.mealPhotos(reminders, session, active))
+    .catch(() => new Map<string, string>()) : new Map<string, string>();
+  if (!active()) return;
+  await scheduleMealReminders(reminders, reminder => mealReminderText(reminder, t), t('appNotifications.channel'), images, active);
+  if (active() && session) {
+    await import('./mealPhotos').then(module => module.pruneMealPhotos(new Set(images.values()))).catch(() => {});
+  }
 }
 
 let syncing: Promise<void> | null = null;
-let syncQueued: Translate | null = null;
+let syncQueued: { t: Translate; session?: PhotoSession } | null = null;
 
 /** Serialized: a request made during a running sync triggers exactly one more run afterwards. */
-export function syncMealReminders(t: Translate): Promise<void> {
+export function syncMealReminders(t: Translate, session?: PhotoSession): Promise<void> {
   requests += 1;
   if (syncing) {
-    syncQueued = t;
+    syncQueued = { t, session };
     return syncing;
   }
   const run = (async () => {
     try {
-      await runMealReminderSync(t);
+      await runMealReminderSync(t, session);
     } finally {
       const next = syncQueued;
       syncQueued = null;
       syncing = null;
-      if (next) await syncMealReminders(next);
+      if (next) await syncMealReminders(next.t, next.session);
     }
   })();
   syncing = run;
@@ -206,5 +228,8 @@ export async function stopMealReminderSync(): Promise<void> {
   const mark = requests;
   await syncing?.catch(() => undefined);
   // A sync requested since belongs to a new session: its reminders must survive.
-  if (requests === mark) await cancelMealReminders();
+  if (requests === mark) {
+    await cancelMealReminders();
+    if (requests === mark) await import('./mealPhotos').then(module => module.pruneMealPhotos(new Set())).catch(() => {});
+  }
 }

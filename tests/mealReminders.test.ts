@@ -26,6 +26,13 @@ const recipe = (name: string, totalTime?: string): RecipeSummary => ({
 const dinner = (name = 'Lasagnes', totalTime?: string) => entry({ recipe: recipe(name, totalTime) });
 const at = (h: number, m: number) => new Date(2026, 11, 2, h, m);
 
+test('a meal reminder uses the first recipe with a photo, never a free note as an image URL', () => {
+  const withImage = entry({ recipe: { ...recipe('Soupe'), image: 'version' } });
+  const [reminder] = mealReminderSchedule([dinner(), withImage], prefs('early'), now);
+  assert.deepEqual(reminder.photo, { id: 'Soupe', version: 'version' });
+  assert.equal(mealReminderSchedule([entry({ title: 'Milk' })], prefs('early'), now)[0].photo, undefined);
+});
+
 test('early lead fires 15 minutes before the meal time', () => {
   const [reminder] = mealReminderSchedule([dinner()], prefs('early'), now);
   assert.deepEqual(reminder.fireAt, at(19, 15));

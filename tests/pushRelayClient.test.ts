@@ -29,7 +29,7 @@ const household = '00000000-0000-4000-8000-000000000020';
 const user = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
 
-function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://push.example.org', previews = false) {
+function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://push.example.org', previews = false, photos = false) {
   const storage = new Map<string, string>();
   const secure = new Map<string, string>();
   const bodies: RequestInit['body'][] = [];
@@ -80,7 +80,7 @@ function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://pu
         bodies.push(init.body);
         calls.push({ url, method: init.method ?? 'GET', headers });
         if ([...down].some(relay => url.startsWith(relay + '/'))) throw new TypeError('Network request failed');
-        if (url.endsWith('/availability')) return Response.json(mode ? { version: 1, available: true, mode, previews } : { version: 1, available: true });
+        if (url.endsWith('/availability')) return Response.json(mode ? { version: 1, available: true, mode, previews, photos } : { version: 1, available: true });
         if (init.method === 'DELETE') return new Response(null, { status: 204 });
         if (url.endsWith('/client-events')) return Response.json({ queued: true });
         return Response.json({ version: 1, available: true, householdManager: false, installation: null });
@@ -114,6 +114,18 @@ test('HTTP households send labels only over HTTPS to a preview-capable relay', a
       target: { screen: 'shopping' }, occurredAt: Date.now(), preview: { actor: 'Jo', name: 'Milk' } });
     assert.equal(String(bodies.at(-1)).includes('Milk'), previews);
     assert.ok(calls.at(-1)?.url.startsWith('https://push.example.org/'));
+    assert.equal(calls.at(-1)?.headers.authorization, undefined);
+  }
+});
+
+test('the mobile client strips photos for older relays and never sends Mealie credentials with LAN images', async () => {
+  for (const photos of [false, true]) {
+    const { client, relay, bodies, calls, scope } = harness('open', undefined, true, photos);
+    await relay.loadPushRelay();
+    await client.publishClientEvent(scope, { id: crypto.randomUUID(), kind: 'shoppingItemAdded',
+      target: { screen: 'shopping' }, occurredAt: Date.now(), preview: { actor: 'Jo', name: 'Milk' }, photo: 'YWJj' });
+    assert.equal(String(bodies.at(-1)).includes('YWJj'), photos);
+    assert.equal(String(bodies.at(-1)).includes('Milk'), true);
     assert.equal(calls.at(-1)?.headers.authorization, undefined);
   }
 });

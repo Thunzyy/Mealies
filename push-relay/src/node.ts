@@ -47,7 +47,7 @@ async function main() {
     catch { console.warn('Push queue processing failed'); }
     finally { running = false; }
   };
-  const relay = createRelay({ store, mealie: createNodeMealieFetch(), dispatch, background: task => { void task; } });
+  const relay = createRelay({ store, publicUrl: process.env.PUSH_PUBLIC_URL, mealie: createNodeMealieFetch(), dispatch, background: task => { void task; } });
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000 }, (incoming, outgoing) => {
     void toRequest(incoming).then(request => request ? relay(request) : new Response(null, { status: 413 })).then(async response => {
       outgoing.writeHead(response.status, Object.fromEntries(response.headers));

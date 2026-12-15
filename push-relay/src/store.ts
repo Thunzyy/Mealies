@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import {
-  defaultEventFlags, eventFlags, eventKind, language, mobileEventLifetime, target,
+  defaultEventFlags, eventFlags, eventKind, language, mobileEventLifetime, pushPath, target,
   type ClientEvent, type PushPreferenceChange, type PushTarget, type enrollment,
 } from '../../src/lib/push/contract.ts';
+import { validPhoto } from './photos.ts';
 import type { Db, Stmt } from './db.ts';
 
 const minute = 60_000;
@@ -131,9 +132,9 @@ export class PushStore {
   }
 
   private queue(channel: string, kind: string, destination: PushTarget, occurredAt: number, devices: string[], now: number,
-    preview?: ClientEvent['preview']) {
+    preview?: ClientEvent['preview'], photoUrl?: string) {
     // The preview travels with queued jobs only. message() parses the navigation target alone.
-    const json = JSON.stringify({ ...destination, preview });
+    const json = JSON.stringify({ ...destination, preview, photoUrl });
     return devices.map(device => this.db.prepare(`
       INSERT INTO messages (id, device_id, channel, kind, target, occurred_at, authorized_until, due_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -145,7 +146,7 @@ export class PushStore {
    * `members` is the verified household directory, or null for an open channel.
    * Returns the number of queued messages.
    */
-  async acceptEvent(author: Caller, members: ReadonlyMap<string, { manager: boolean }> | null, event: ClientEvent, now: number) {
+  async acceptEvent(author: Caller, members: ReadonlyMap<string, { manager: boolean }> | null, event: ClientEvent, now: number, publicUrl?: string) {
     if (event.occurredAt < now - mobileEventLifetime || event.occurredAt > now + minute) return 0;
     const seen = await this.db.prepare('INSERT OR IGNORE INTO seen_events VALUES (?, ?, ?)')
       .bind(author.channel, 'app:' + author.id + ':' + event.id, now).run();
@@ -161,9 +162,25 @@ export class PushStore {
       return member !== undefined && (event.kind !== 'memberJoined' || member.manager);
     });
     if (recipients.length) {
-      await this.db.batch(this.queue(author.channel, event.kind, event.target, occurredAt, recipients.map(item => item.id), now, event.preview));
+      const writes: Stmt[] = [];
+      let photoUrl: string | undefined;
+      if (publicUrl && event.photo && validPhoto(event.photo)) {
+        const id = crypto.randomUUID();
+        photoUrl = publicUrl + pushPath + '/photos/' + id + '.jpg';
+        writes.push(this.db.prepare('INSERT INTO notification_photos (id, jpeg, expires_at) VALUES (?, ?, ?)')
+          .bind(id, event.photo, occurredAt + deliveryLifetime));
+      }
+      writes.push(...this.queue(author.channel, event.kind, event.target, occurredAt,
+        recipients.map(item => item.id), now, event.preview, photoUrl));
+      await this.db.batch(writes);
     }
     return recipients.length;
+  }
+
+  async photo(id: string, now: number) {
+    const record = await this.db.prepare('SELECT jpeg FROM notification_photos WHERE id = ? AND expires_at > ?')
+      .bind(id, now).first<{ jpeg: string }>();
+    return record?.jpeg;
   }
 
   async enqueueTest(device: PushDevice, now: number) {
@@ -197,13 +214,13 @@ export class PushStore {
 
   async accepted(id: string, token: string, ticket: string, now: number) {
     await this.db.prepare(`
-      UPDATE messages SET state = 'ticket', target = json_remove(target, '$.preview'), ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
+      UPDATE messages SET state = 'ticket', target = json_remove(target, '$.preview', '$.photoUrl'), ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
       WHERE id = ?
     `).bind(ticket, token, now + receiptDelay, id).run();
   }
 
   async settle(id: string, state: 'done' | 'dead') {
-    await this.db.prepare("UPDATE messages SET state = ?, target = json_remove(target, '$.preview'), sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?")
+    await this.db.prepare("UPDATE messages SET state = ?, target = json_remove(target, '$.preview', '$.photoUrl'), sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?")
       .bind(state, id).run();
   }
 
@@ -215,7 +232,8 @@ export class PushStore {
 
   async prune(now: number) {
     await this.db.batch([
-      this.db.prepare("UPDATE messages SET target = json_remove(target, '$.preview'), state = 'dead' WHERE state IN ('queued', 'sending') AND authorized_until <= ?").bind(now),
+      this.db.prepare("UPDATE messages SET target = json_remove(target, '$.preview', '$.photoUrl'), state = 'dead' WHERE state IN ('queued', 'sending') AND authorized_until <= ?").bind(now),
+      this.db.prepare('DELETE FROM notification_photos WHERE expires_at <= ?').bind(now),
       this.db.prepare('DELETE FROM messages WHERE occurred_at < ?').bind(now - retention),
       this.db.prepare('DELETE FROM seen_events WHERE received_at < ?').bind(now - retention),
       this.db.prepare('DELETE FROM messages WHERE device_id IN (SELECT id FROM devices WHERE expires_at <= ?)').bind(now),

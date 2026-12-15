@@ -4,7 +4,11 @@ import { createRelay } from '../src/relay.ts';
 import { PushStore } from '../src/store.ts';
 import { openSqlite } from '../src/sqlite-db.ts';
 import { sha256, type MealieFetch } from '../src/instance.ts';
-import { pushToken, uuid } from './helpers.ts';
+import { readFileSync } from 'node:fs';
+import { URL as NodeURL } from 'node:url';
+import { tick, type ExpoMessage } from '../src/dispatch.ts';
+import { deliveryLifetime } from '../src/store.ts';
+import { backends, pushToken, uuid } from './helpers.ts';
 
 const publicUrl = 'https://mealie.example.com';
 const lanUrl = 'http://192.168.42.2:9000';
@@ -15,9 +19,9 @@ const alex = { fullName: 'Alex', id: uuid(1), groupId: group, householdId: house
 const sam = { id: uuid(2), groupId: group, householdId: household, admin: false };
 const tokens = new Map([['alex-token', alex], ['sam-token', sam]]);
 
-async function setup() {
+async function setup(open = () => openSqlite(':memory:')) {
   let now = Date.UTC(2026, 11, 9, 12);
-  const store = new PushStore(await openSqlite(':memory:'));
+  const store = new PushStore(await open());
   const mealieCalls: { url: string; token?: string }[] = [];
   const mealie: MealieFetch = async (url, token) => {
     mealieCalls.push({ url, token });
@@ -51,7 +55,7 @@ async function setup() {
     // SAFETY: tests read relay answers field by field; each assertion states the expected shape.
     return { status: response.status, body: response.status === 204 ? null : await response.json() as any };
   };
-  return { store, call, mealieCalls, kicks: () => kicks, advance: (ms: number) => { now += ms; }, now: () => now };
+  return { store, call, handle, mealieCalls, kicks: () => kicks, advance: (ms: number) => { now += ms; }, now: () => now };
 }
 
 const enroll = (n: number) => ({ token: pushToken(n), language: 'fr', activate: true });
@@ -61,8 +65,8 @@ const shoppingEvent = (n: number, now: number) => ({
 
 test('health and availability report the mode', async () => {
   const { call } = await setup();
-  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified', previews: true });
-  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open', previews: true });
+  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified', previews: true, photos: true });
+  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open', previews: true, photos: true });
   assert.deepEqual((await call('GET', 'availability', { instance: 'ftp://nope' })).body, { version: 1, available: false });
   assert.equal((await call('GET', 'status', {})).status, 404);
 });
@@ -202,4 +206,57 @@ test('client events are rate limited and bodies validated', async () => {
   assert.equal((await call('POST', 'client-events', { instance: lanUrl, open: { user: sam.id }, body: { nope: 1 } })).status, 400);
   assert.equal((await call('POST', 'client-events', { instance: lanUrl, open: { user: 'not-a-uuid' },
     body: shoppingEvent(1, now()) })).status, 404);
+});
+
+const photo = readFileSync(new NodeURL('./thumbnail.jpg', import.meta.url)).toString('base64');
+
+for (const [name, open] of backends) {
+  test(name + ': real relay flow uses one short-lived HTTPS JPEG for two recipients and keeps tap data opaque', async () => {
+    const { call, handle, store, now, advance } = await setup(open);
+    const key = crypto.randomUUID();
+    for (const [n, deviceKey] of [key, crypto.randomUUID()].entries()) {
+      assert.equal((await call('PUT', 'installation', { instance: lanUrl, key: deviceKey,
+        open: { user: sam.id }, body: enroll(n) })).status, 200);
+    }
+    const event = { ...shoppingEvent(77, now()), photo, preview: { actor: 'Alex', name: 'Lait' } };
+    assert.equal((await call('POST', 'client-events', { instance: lanUrl, open: { user: alex.id }, body: event })).status, 202);
+    const sent: ExpoMessage[] = [];
+    await tick(store, {
+      send: async messages => { sent.push(...messages); return messages.map(() => ({ status: 'ok', id: crypto.randomUUID() })); },
+      receipts: async () => ({}),
+    }, now());
+    assert.equal(sent.length, 2);
+    const recipient = (await call('GET', 'status', { instance: lanUrl, open: { user: sam.id }, key })).body.installation;
+    const message = sent.find(item => item.data.installation === recipient.id)!;
+    assert.equal(message.mutableContent, true);
+    assert.equal(message.body, 'Alex a ajouté « Lait ».');
+    assert.equal(JSON.stringify(sent).includes(photo), false);
+    assert.deepEqual(sent[0].richContent, sent[1].richContent);
+    const url = message.richContent!.image;
+    assert.match(url, /^https:\/\/relay\.test\/api\/mobile-push\/v1\/photos\/[a-f0-9-]{36}\.jpg$/);
+    assert.ok(!JSON.stringify(message.data).includes('photos'));
+    const response = await handle(new Request(url));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Content-Type'), 'image/jpeg');
+    assert.match(response.headers.get('Cache-Control')!, /no-store/);
+    assert.equal(Buffer.from(await response.arrayBuffer()).toString('base64'), photo);
+    const opened = await call('GET', 'messages/' + message.data.message, { instance: lanUrl, open: { user: sam.id }, key });
+    assert.deepEqual(opened.body, event.target);
+    advance(deliveryLifetime);
+    assert.equal((await handle(new Request(url))).status, 404);
+    await store.prune(now());
+    assert.equal(await store.db.prepare('SELECT id FROM notification_photos').first(), null);
+  });
+}
+
+test('bad thumbnails cannot publish arbitrary files or suppress the text', async () => {
+  const { call, store, now } = await setup();
+  await call('PUT', 'installation', { instance: lanUrl, open: { user: sam.id }, key: crypto.randomUUID(), body: enroll(1) });
+  const send = (photo: string) => call('POST', 'client-events', { instance: lanUrl,
+    open: { user: alex.id }, body: { ...shoppingEvent(78, now()), photo } });
+  assert.equal((await send('https://example.org/other.jpg')).status, 400);
+  assert.equal((await send('A'.repeat(65_000))).status, 400);
+  assert.equal((await send(btoa('not an image'))).status, 202);
+  assert.equal((await store.claim('queued', now())).length, 1);
+  assert.equal(await store.db.prepare('SELECT id FROM notification_photos').first(), null);
 });

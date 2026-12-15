@@ -4,10 +4,12 @@ import {
   preferenceChange, previewLabel, pushPath, pushServerUrl, userHeader, type PushStatus, type PushTarget,
 } from '../../src/lib/push/contract.ts';
 import { MealieDirectory, RequestError, managesHousehold, resolveMode, sha256, type MealieFetch, type Member } from './instance.ts';
+import { photoResponse } from './photos.ts';
 import type { Caller, PushStore } from './store.ts';
 
 export type RelayDeps = {
   store: PushStore;
+  publicUrl?: string;
   mealie: MealieFetch;
   now?: () => number;
   /** Runs work after the response (Worker `waitUntil`); used to dispatch at once. */
@@ -24,7 +26,7 @@ const maxBody = 96_000;
 const eventsPerMinute = 120;
 
 type Answer = PushStatus | PushTarget | { ok: boolean } | { queued: true }
-  | { version: 1; available: boolean; mode?: 'verified' | 'open'; previews?: boolean };
+  | { version: 1; available: boolean; mode?: 'verified' | 'open'; previews?: boolean; photos?: boolean };
 
 function json(status: number, value?: Answer) {
   return new Response(value === undefined ? null : JSON.stringify(value), {
@@ -90,6 +92,15 @@ export function createRelay(deps: RelayDeps) {
     if (method === 'GET' && path === '/health') return json(200, { ok: true });
     if (!path.startsWith(routePrefix)) throw new RequestError(404);
     const route = path.slice(routePrefix.length);
+    // The Worker URL comes from the platform. Node uses its configured external HTTPS address.
+    const publicUrl = pushServerUrl(deps.publicUrl ?? new URL(request.url).origin, true);
+    if (method === 'GET' && route.startsWith('photos/')) {
+      const match = /^photos\/([a-f0-9-]{36})\.jpg$/.exec(route);
+      if (!publicUrl || !match || !uuid.safeParse(match[1]).success) throw new RequestError(404);
+      const photo = await store.photo(match[1], now());
+      if (!photo) throw new RequestError(404);
+      return photoResponse(photo);
+    }
     const instance = pushServerUrl(request.headers.get(instanceHeader) ?? '');
     const key = uuid.safeParse(request.headers.get(installationHeader));
     const id = instance && key.success ? await sha256(installationIdentity(key.data, instance)) : undefined;
@@ -100,7 +111,7 @@ export function createRelay(deps: RelayDeps) {
     }
     const mode = instance ? await resolveMode(instance, mealie, store, now()) : 'unavailable';
     if (method === 'GET' && route === 'availability') {
-      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode, previews: true });
+      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode, previews: true, photos: Boolean(publicUrl) });
     }
     if (!instance || mode === 'unavailable') throw new RequestError(404);
 
@@ -142,7 +153,7 @@ export function createRelay(deps: RelayDeps) {
       const event = await body(request, clientEvent);
       if (mode === 'verified') event.preview = { ...event.preview, actor: verifiedName };
       if (event.kind === 'memberJoined' && !caller.manager) throw new RequestError(403);
-      if (await store.acceptEvent(caller, await members(), event, now())) kick(background);
+      if (await store.acceptEvent(caller, await members(), event, now(), publicUrl)) kick(background);
       return json(202, { queued: true });
     }
 

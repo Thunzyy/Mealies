@@ -14,9 +14,19 @@ The relay lives in [`push-relay/`](../../push-relay/README.md): one code base th
 
 New installations subscribe to recipe creation and to additions and removals of shopping items, shopping lists and planned meals. Local meal and weekly planning reminders start enabled and require OS permission. Item and list edits (including checking off an item), categories, tags and labels never trigger a push. Account announcements use the separate Mealie account setting.
 
-The relay advertises support with `previews` on availability. A compatible app sends only single-line display labels (actor, subject, shopping list, up to 64 characters each) alongside the event and destination. Recipe imports may require a read to resolve the title. Deletes use the previous title and date after Mealie confirms success. Verified mode uses the authenticated Mealie profile for the actor. In household-channel mode the sender supplies that label.
+The relay advertises support with `previews` on availability. A compatible app sends single-line display labels (actor, subject, shopping list, up to 64 characters each) alongside the event and destination. Recipe imports may require a read to resolve the title. Deletes use the previous title and date after Mealie confirms success. Verified mode uses the authenticated Mealie profile for the actor. In household-channel mode the sender supplies that label.
 
 These names can appear on the lock screen and travel through the HTTPS relay, Expo and the OS push service. The relay removes the preview when Expo accepts a message or the job is discarded. The notification data contains opaque IDs. A tap still needs an authenticated destination lookup. Older apps or relays can omit details.
+
+## Photos
+
+A relay with the photo migration advertises `photos: true` when it has an HTTPS origin. The phone renders one 256 × 256 JPEG with the author's portrait over the recipe or catalogue image, or the available image alone. A planned meal uses its linked recipe. A shopping item uses an exact food or tool match. Adding a recipe's ingredients uses the recipe photo. An unavailable image falls back to the remaining picture or text. No original media URL, local recipe ID for image lookup, or media credential is included in the picture. The outbox persists text only.
+
+Anyone with the unguessable HTTPS image link can read the thumbnail for up to two hours. The relay shares one copy across recipients of that event, blocks expired downloads and prunes expired records hourly. Keep photo paths out of reverse proxy logs. Expo and the OS push service get the link via `richContent.image`. Android displays it directly. The iOS `MealieNotificationService` extension attaches it to the alert. Users can hide lock screen previews in system settings.
+
+The separate scheduled meal reminders use a device cache and never upload their photos. Android reads the cached thumbnail through the Expo presentation delegate, and iOS schedules a local attachment. The weekly planning reminder has no specific meal.
+
+For a release, prebuild both native apps. The iOS distribution profile script includes the notification extension. Test the signed builds on two phones with a local-only household, including a notification received while the app is closed, a tap after the image expires and a meal reminder while offline.
 
 ## Android builds
 

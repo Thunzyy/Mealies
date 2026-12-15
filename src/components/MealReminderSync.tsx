@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
 import { usePush } from '../context/PushContext';
 import { subscribeMealPlanChanges } from '../lib/mealPlanChanges';
 import { stopMealReminderSync, subscribeMealReminderSettings, syncMealReminders } from '../lib/notifications/service';
@@ -10,9 +11,12 @@ export default function MealReminderSync() {
   // `t` changes with the interface language, so notification text follows it.
   const { t } = useTranslation();
   const { permission } = usePush();
+  const { serverUrl, user, token } = useAuth();
+  const userId = user?.id;
 
   useEffect(() => {
-    const sync = () => { syncMealReminders(t).catch(() => undefined); };
+    const photos = userId && token ? { serverUrl, token, userId } : undefined;
+    const sync = () => { syncMealReminders(t, photos).catch(() => undefined); };
     sync();
     const appState = AppState.addEventListener('change', state => { if (state === 'active') sync(); });
     const unsubscribePlan = subscribeMealPlanChanges(sync);
@@ -22,7 +26,7 @@ export default function MealReminderSync() {
       unsubscribePlan();
       unsubscribeSettings();
     };
-  }, [t, permission]);
+  }, [t, permission, serverUrl, token, userId]);
 
   // Sign-out unmounts the signed-in stack: drop the reminders of that account.
   useEffect(() => () => { stopMealReminderSync().catch(() => undefined); }, []);

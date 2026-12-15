@@ -117,6 +117,7 @@ workflows:
           # expo-widgets: the app declares Live Activities and the extension target exists.
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$plist")" = true
           grep -q ExpoWidgetsTarget ios/MealieMobile.xcodeproj/project.pbxproj
+          grep -q MealieNotificationService ios/MealieMobile.xcodeproj/project.pbxproj
           for key in NSFaceIDUsageDescription NSMicrophoneUsageDescription; do
             if /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null 2>&1; then
               echo "Unexpected $key in $plist" >&2
@@ -124,7 +125,7 @@ workflows:
             fi
           done
           test -s ios/MealieMobile/PrivacyInfo.xcprivacy
-      - name: Install App Store profiles for the app and its Live Activity extension
+      - name: Install App Store profiles for the app and both extensions
         # Push + App Groups for the app, App Groups for ExpoWidgetsTarget; stale profiles are recreated.
         script: bash scripts/codemagic-ios-profiles.sh
       - name: Apply the App Store signing profile
@@ -134,6 +135,7 @@ workflows:
           #!/usr/bin/env bash
           set -euo pipefail
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/MealieMobile/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/MealieNotificationService/Info.plist
       - name: Build the signed IPA
         script: |
           #!/usr/bin/env bash

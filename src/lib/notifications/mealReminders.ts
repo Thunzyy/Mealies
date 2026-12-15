@@ -16,6 +16,7 @@ export interface MealReminder {
   entryType: MealReminderType;
   mealTime: string;
   names: string[];
+  photo?: { id: string; version: string };
   minutes: number | null;
   /** Effective lead: `early` when `recipe` was chosen but no duration is known. */
   lead: MealLead;
@@ -70,7 +71,9 @@ export function mealReminderSchedule(entries: MealPlanEntry[], prefs: Notificati
       const name = entryName(entry);
       return name ? [name] : [];
     });
-    reminders.push({ id: `${MEAL_REMINDER_PREFIX}${key}`, fireAt, entryType: group.type, mealTime, names, minutes, lead });
+    const recipe = group.entries.find(entry => entry.recipe?.image)?.recipe;
+    const photo = recipe?.image ? { id: recipe.id, version: recipe.image } : undefined;
+    reminders.push({ photo, id: `${MEAL_REMINDER_PREFIX}${key}`, fireAt, entryType: group.type, mealTime, names, minutes, lead });
   }
   return reminders.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime());
 }

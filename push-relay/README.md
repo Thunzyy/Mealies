@@ -33,6 +33,7 @@ or `docker compose -f push-relay/compose.yaml up -d`.
 
 | Variable | Default | |
 | --- | --- | --- |
+| `PUSH_PUBLIC_URL` | empty | Public HTTPS base URL for self-hosted Node photo downloads. Leave unset for text only. Workers use the incoming HTTPS origin. |
 | `PUSH_DATABASE` | `/data/push.sqlite` | SQLite file (Node 24 `node:sqlite`); migrations apply on start |
 | `PUSH_PORT` / `PUSH_BIND` | `8090` / `0.0.0.0` | |
 | `EXPO_ACCESS_TOKEN` | empty | see below |
@@ -55,6 +56,10 @@ npm run deploy
 
 A Cron Trigger runs every minute to retry failed sends and read Expo receipts 15 minutes after sending. New events are sent right away. `EVENT_LIMIT` (Workers Rate Limiting) caps client events per household channel; remove it from the config if your plan lacks it.
 
+## Photo delivery
+
+Apply migration `0003_notification_photos.sql` before deploying the Worker. Node applies it on startup. The relay only accepts small JPEG previews. It sends a random URL to Expo for each pictured event, available to anyone with the link for up to two hours. Keep those paths out of logs and caches. A failed photo download leaves the text and tap destination intact.
+
 ## Expo access token and enhanced push security
 
 The relay sends through Expo for the Mealie Mobile app's Expo project. By default Expo accepts sends without an access token. If that project ever turns on Expo's *enhanced push security*, Expo rejects every send without the project owner's token (`UNAUTHORIZED`), and only the public relay could keep sending. Self-hosted relays depend on it staying off. `EXPO_ACCESS_TOKEN` exists for forks that build the app under their own Expo project and turn it on.
@@ -70,6 +75,7 @@ All routes live under `/api/mobile-push/v1/` with headers `X-Mealie-Instance`, `
 | `PUT / PATCH / DELETE installation` | enrol, change one event or pause, revoke |
 | `POST client-events` | an action confirmed by Mealie on this phone |
 | `POST test` | a test notification to this phone (once a minute) |
+| `GET photos/{random-id}.jpg` | short-lived lock screen preview, no installation headers |
 | `GET messages/{id}` | destination of a received notification |
 
 ## Develop

@@ -319,7 +319,7 @@ export default function RecipeEditScreen({ navigation, route }: Props) {
         if (!editorMounted.current || currentEditScope.current !== editScope || !navigation.isFocused()) { release(); return; }
         setDeleting(true);
         try {
-          await api.deleteRecipe(slug, recipe?.name);
+          await api.deleteRecipe(slug, recipe?.name, recipe?.id);
           if (editorMounted.current && currentEditScope.current === editScope) {
             navigation.popTo('RecipesList');
           }

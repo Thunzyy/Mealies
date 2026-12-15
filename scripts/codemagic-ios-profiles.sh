@@ -76,4 +76,5 @@ install_profile fr.pgnrd.mealiemobile "Mealie Mobile" "Mealies Mobile App Store 
   "Push Notifications,App Groups" aps-environment "$GROUP"
 install_profile fr.pgnrd.mealiemobile.ExpoWidgetsTarget "Mealie Mobile Widgets" "Mealies Mobile Widgets App Store" \
   "App Groups" "$GROUP"
-echo "App and widget extension profiles installed"
+install_profile fr.pgnrd.mealiemobile.MealieNotificationService "Mealie Mobile Photos" "Mealie Notification Service App Store" ""
+echo "App, widget and notification extension profiles installed"

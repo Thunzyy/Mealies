@@ -3,7 +3,7 @@ import { MealSlotOccupiedError, writeAvailableMealSlot } from './mealPlanSlots';
 import { withMealPlanChange } from './mealPlanChanges';
 import 'react-native-url-polyfill/auto';
 import { z } from 'zod';
-import { reportMealieWrite, type ActivityHint } from './push/activity';
+import { prepareRecipeRemoval, reportMealieWrite, type ActivityHint } from './push/activity';
 import { sessionRecipeReads } from './recipeReads';
 import { isRecipeListWrite, markRecipesChanged } from './recipeChanges';
 import * as schemas from './mealieSchemas';
@@ -781,8 +781,12 @@ export const api = {
       body: JSON.stringify(data),
     })),
 
-  deleteRecipe: (slug: string, name?: string) =>
-    withMealPlanChange(requestVoid(`/api/recipes/${slug}`, { method: 'DELETE' }, undefined, { screen: 'recipes', name })),
+  deleteRecipe: async (slug: string, name?: string, recipeId?: string) => {
+    // Mealie removes the media with the recipe. A preview is published only on confirmed deletion.
+    const snapshot = await prepareRecipeRemoval(recipeId);
+    return withMealPlanChange(requestVoid('/api/recipes/' + slug, { method: 'DELETE' }, snapshot?.scope,
+      { screen: 'recipes', name, photo: snapshot?.photo }));
+  },
 
   // Recipe image (multipart) — returns { image: <newVersion> }
   updateRecipeImage: (slug: string, fileUri: string) => {
@@ -864,7 +868,8 @@ export const api = {
 
   deleteMealPlan: (id: number, entry?: MealPlanEntry) =>
     withMealPlanChange(requestVoid(`/api/households/mealplans/${id}`, { method: 'DELETE' }, undefined,
-      entry && { screen: 'planning', date: entry.date.slice(0, 10), name: entry.recipe?.name || entry.title })),
+      entry && { screen: 'planning', date: entry.date.slice(0, 10), name: entry.recipe?.name || entry.title,
+        recipeId: entry.recipe?.id ?? entry.recipeId })),
 
   // Shopping lists
   getShoppingLists: (scope?: ShoppingRequestScope) =>
@@ -1089,7 +1094,7 @@ export const api = {
     request(schemas.shoppingDetailSchema, `/api/households/shopping/lists/${listId}/recipe/${recipeId}/delete`, {
       method: 'POST',
       body: JSON.stringify({ recipeDecrementQuantity: decrementQuantity }),
-    }, scope, { screen: 'shopping', listId, name }),
+    }, scope, { screen: 'shopping', listId, name, recipeId }),
 
   // "What can I make?" — suggests recipes from foods/tools you have on hand.
   getRecipeSuggestions: (params: { foods?: string[]; tools?: string[]; limit?: number }) => {

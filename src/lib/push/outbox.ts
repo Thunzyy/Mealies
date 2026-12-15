@@ -9,6 +9,8 @@ const storageKey = 'mealie_mobile.push_outbox.v1';
 const entry = z.object({ account: z.string(), event: clientEvent });
 type Entry = z.infer<typeof entry>;
 const draining = new Set<string>();
+// Images are best-effort, memory-only. After a restart a pending event still sends its text.
+const photos = new Map<string, string>();
 let writes: Promise<void> = Promise.resolve();
 // Entries saved by this process, once known: the periodic retry skips the storage read when none wait.
 let savedCount: number | null = null;
@@ -29,6 +31,8 @@ async function readEntries() {
 function editEntries(edit: (entries: Entry[]) => Entry[]) {
   const update = writes.then(async () => {
     const entries = edit(await readEntries()).slice(-128);
+    const pending = new Set(entries.map(row => row.event.id));
+    for (const id of photos.keys()) if (!pending.has(id)) photos.delete(id);
     await AsyncStorage.setItem(storageKey, JSON.stringify(entries));
     savedCount = entries.length;
   });
@@ -37,11 +41,13 @@ function editEntries(edit: (entries: Entry[]) => Entry[]) {
 }
 
 export async function reportActivities(account: string, scope: PushScope,
-  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview'>[]) {
+  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo'>[]) {
   const occurredAt = Date.now();
-  await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(activity => ({
-    account, event: { ...activity, id: randomUUID(), occurredAt },
-  }))] : entries);
+  await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(({ kind, target, preview, photo }) => {
+    const id = randomUUID();
+    if (photo) photos.set(id, photo);
+    return { account, event: { kind, target, preview, id, occurredAt } };
+  })] : entries);
   await flushActivities(account, scope);
 }
 
@@ -55,9 +61,9 @@ export async function flushActivities(account: string, scope: PushScope) {
       if (!pending.length) break;
       for (const { event } of pending) {
         if (!scope.isCurrent()) return;
-        try { await publishClientEvent(scope, event); }
+        try { await publishClientEvent(scope, { ...event, photo: photos.get(event.id) }); }
         catch (error) {
-          if (!(error instanceof MealieHttpError) || ![400, 403, 404, 415, 422].includes(error.status)) return;
+          if (!(error instanceof MealieHttpError) || ![400, 403, 404, 413, 415, 422].includes(error.status)) return;
         }
         await editEntries(entries => entries.filter(item => item.event.id !== event.id || item.account !== account));
       }
