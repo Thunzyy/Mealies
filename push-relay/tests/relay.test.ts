@@ -11,7 +11,7 @@ const lanUrl = 'http://192.168.42.2:9000';
 const group = uuid(10);
 const household = uuid(20);
 const part = (n: number) => uuid(n).replace('-4000-', '-8000-');
-const alex = { id: uuid(1), groupId: group, householdId: household, admin: true };
+const alex = { fullName: 'Alex', id: uuid(1), groupId: group, householdId: household, admin: true };
 const sam = { id: uuid(2), groupId: group, householdId: household, admin: false };
 const tokens = new Map([['alex-token', alex], ['sam-token', sam]]);
 
@@ -61,8 +61,8 @@ const shoppingEvent = (n: number, now: number) => ({
 
 test('health and availability report the mode', async () => {
   const { call } = await setup();
-  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified' });
-  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open' });
+  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified', previews: true });
+  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open', previews: true });
   assert.deepEqual((await call('GET', 'availability', { instance: 'ftp://nope' })).body, { version: 1, available: false });
   assert.equal((await call('GET', 'status', {})).status, 404);
 });
@@ -109,12 +109,15 @@ test('verified mode: enrolment, preferences, test, fan-out and message opening',
     body: { enabled: false } })).status, 404, 'Alex cannot use Sam’s key');
   assert.equal((await call('POST', 'test', { instance: publicUrl, token: 'sam-token', key: samKey })).status, 202);
   assert.equal((await call('POST', 'test', { instance: publicUrl, token: 'sam-token', key: samKey })).status, 429);
-  const sent = await call('POST', 'client-events', { instance: publicUrl, token: 'alex-token', body: shoppingEvent(1, now()) });
+  const sent = await call('POST', 'client-events', { instance: publicUrl, token: 'alex-token', body: {
+    ...shoppingEvent(1, now()), preview: { actor: 'Wrong', name: 'Pears' },
+  } });
   assert.deepEqual(sent.body, { queued: true });
   assert.equal(kicks(), 2, 'test and event start a dispatch at once');
   const jobs = await store.claim('queued', now());
   const job = jobs.find(item => item.kind === 'shoppingItemAdded')!;
   assert.ok(job, 'Sam receives Alex’s item');
+  assert.deepEqual(JSON.parse(job.target).preview, { actor: 'Alex', name: 'Pears' });
   assert.equal(jobs.length, 2, 'the author is not notified');
   const opened = await call('GET', 'messages/' + job.id, { instance: publicUrl, token: 'sam-token', key: samKey });
   assert.deepEqual(opened.body, { screen: 'shopping', listId: uuid(50) });

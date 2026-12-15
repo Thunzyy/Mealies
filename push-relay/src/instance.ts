@@ -92,6 +92,7 @@ export async function resolveMode(instance: string, fetcher: MealieFetch, store:
 
 export const member = z.object({
   id: z.uuid(), groupId: z.uuid(), householdId: z.uuid(),
+  fullName: z.string().nullish(), username: z.string().nullish(),
   admin: z.boolean().optional(), canManageHousehold: z.boolean().optional(),
 });
 export type Member = z.infer<typeof member>;

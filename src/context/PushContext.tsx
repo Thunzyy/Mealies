@@ -6,7 +6,7 @@ import type { DevicePushToken, NotificationPermissionsStatus, NotificationRespon
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { useAuth } from './AuthContext';
-import { MealieHttpError } from '../lib/mealieApi';
+import { api, MealieHttpError } from '../lib/mealieApi';
 import { AppAlert } from '../lib/appAlert';
 import {
   currentPushKey, enrollPush, loadPushStatus, openPush, pushAccountKey, pushChoiceKey, pushDevicePreference,
@@ -14,7 +14,7 @@ import {
 } from '../lib/push/client';
 import { loadPushRelay, usePushRelay } from '../lib/push/relay';
 import {
-  installationIdentity, notificationData, pushChannel, pushGroups, pushServerUrl,
+  installationIdentity, notificationData, previewLabel, pushChannel, pushGroups, pushServerUrl,
   type PushPreferenceChange, type PushStatus, type PushTarget,
 } from '../lib/push/contract';
 import { pushCopy, pushGroupLabel, pushLanguage } from '../lib/push/copy';
@@ -278,13 +278,24 @@ function usePushSession(account: string, choices: string, managedPush: string | 
         const owner = z.object({ groupId: z.string().nullish(), householdId: z.string().nullish() }).safeParse(candidate).data;
         return (owner?.groupId && owner.groupId !== user?.groupId) || (owner?.householdId && owner.householdId !== user?.householdId);
       });
-      if (!foreign) void reportActivities(account, scope, activities).catch(() => {});
+      if (foreign) return;
+      const actor = previewLabel(user?.fullName) ?? previewLabel(user?.username);
+      void Promise.all(activities.map(async activity => {
+        let name = activity.preview?.name;
+        const { target } = activity;
+        // URL and photo imports return a slug only. Share the detail screen's in-flight read.
+        if (!name && activity.kind === 'recipeCreated' && target.screen === 'recipes' && target.slug) {
+          const recipe = await api.getRecipe(target.slug).catch(() => undefined);
+          if (recipe && recipe.groupId === user?.groupId) name = previewLabel(recipe.name);
+        }
+        return { ...activity, preview: { ...activity.preview, actor, name } };
+      })).then(events => reportActivities(account, scope, events)).catch(() => {});
     });
     const retry = setInterval(() => {
       if (AppState.currentState === 'active') void flushActivities(account, scope).catch(() => {});
     }, 20_000);
     return () => { stop(); clearInterval(retry); };
-  }, [account, scope, user?.groupId, user?.householdId]);
+  }, [account, scope, user?.groupId, user?.householdId, user?.fullName, user?.username]);
 
   useEffect(() => {
     if (!nativeBuild || !account || !scope.token) return;

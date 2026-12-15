@@ -195,7 +195,7 @@ export default function TodayPlan(props: Props) {
     deleting.current = true;
     setRemoving(true);
     try {
-      await api.deleteMealPlan(id);
+      await api.deleteMealPlan(id, target.entry);
       setEntries(list => list?.filter(entry => entry.id !== id));
       if (entryPortions(portions, id) !== 1) void setPortions([{ entryId: id, date, portions: 1 }]);
       setTarget(null);

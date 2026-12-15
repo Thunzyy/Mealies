@@ -677,7 +677,7 @@ export default function RecipeDetailScreen({ navigation, route }: Props) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await api.deleteRecipe(slug);
+            await api.deleteRecipe(slug, name);
             recipeDeleted.current = true;
             navigation.goBack();
           } catch (e) {

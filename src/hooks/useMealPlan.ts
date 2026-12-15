@@ -126,11 +126,11 @@ export function useMealPlan(weekDate: Date) {
 
   const removeEntry = useCallback(async (id: number) => {
     const before = getMealPlanRevision();
-    await api.deleteMealPlan(id);
+    await api.deleteMealPlan(id, entries.find(entry => entry.id === id));
     for (const cached of weeks.current.values()) cached.entries = cached.entries.filter(entry => entry.id !== id);
     if (!disposed.current) setEntries(prev => prev.filter(e => e.id !== id));
     adoptOwnWrite(before);
-  }, []);
+  }, [entries]);
 
   const moveEntry = useCallback(async (entry: MealPlanEntry, destination: MealDestination) => {
     const updated = await api.updateMealPlan(entry.id, mealPlanMovePayload(entry, destination));

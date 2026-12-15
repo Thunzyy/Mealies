@@ -773,7 +773,7 @@ export const api = {
     request(z.string(), '/api/recipes', {
       method: 'POST',
       body: JSON.stringify({ name }),
-    }),
+    }, undefined, { screen: 'recipes', name }),
 
   updateRecipe: (slug: string, data: Partial<Recipe>) =>
     withMealPlanChange(request(schemas.recipeSchema, `/api/recipes/${slug}`, {
@@ -781,8 +781,8 @@ export const api = {
       body: JSON.stringify(data),
     })),
 
-  deleteRecipe: (slug: string) =>
-    withMealPlanChange(requestVoid(`/api/recipes/${slug}`, { method: 'DELETE' })),
+  deleteRecipe: (slug: string, name?: string) =>
+    withMealPlanChange(requestVoid(`/api/recipes/${slug}`, { method: 'DELETE' }, undefined, { screen: 'recipes', name })),
 
   // Recipe image (multipart) — returns { image: <newVersion> }
   updateRecipeImage: (slug: string, fileUri: string) => {
@@ -862,8 +862,9 @@ export const api = {
       body: JSON.stringify(data),
     }), () => new MealSlotOccupiedError(i18n.t('mealPlan.mealOccupied')), id)),
 
-  deleteMealPlan: (id: number) =>
-    withMealPlanChange(requestVoid(`/api/households/mealplans/${id}`, { method: 'DELETE' })),
+  deleteMealPlan: (id: number, entry?: MealPlanEntry) =>
+    withMealPlanChange(requestVoid(`/api/households/mealplans/${id}`, { method: 'DELETE' }, undefined,
+      entry && { screen: 'planning', date: entry.date.slice(0, 10), name: entry.recipe?.name || entry.title })),
 
   // Shopping lists
   getShoppingLists: (scope?: ShoppingRequestScope) =>
@@ -881,10 +882,10 @@ export const api = {
       body: JSON.stringify({ name }),
     }, scope),
 
-  deleteShoppingList: (id: string, scope?: ShoppingRequestScope) =>
-    requestVoid(`/api/households/shopping/lists/${id}`, { method: 'DELETE' }, scope),
+  deleteShoppingList: (id: string, scope?: ShoppingRequestScope, name?: string) =>
+    requestVoid(`/api/households/shopping/lists/${id}`, { method: 'DELETE' }, scope, { screen: 'shopping', name }),
 
-  addShoppingItem: (shoppingListId: string, note: string, quantity?: number, labelId?: string, scope?: ShoppingRequestScope) =>
+  addShoppingItem: (shoppingListId: string, note: string, quantity?: number, labelId?: string, scope?: ShoppingRequestScope, list?: string) =>
     request(schemas.shoppingCollectionSchema, '/api/households/shopping/items', {
       method: 'POST',
       body: JSON.stringify({
@@ -895,7 +896,7 @@ export const api = {
         quantity: quantity ?? 0,
         labelId,
       }),
-    }, scope),
+    }, scope, { screen: 'shopping', listId: shoppingListId, name: note, list }),
 
   updateShoppingItem: (itemId: string, data: Partial<ShoppingListItem>, scope?: ShoppingRequestScope) =>
     request(schemas.shoppingCollectionSchema, `/api/households/shopping/items/${itemId}`, {
@@ -903,8 +904,8 @@ export const api = {
       body: JSON.stringify(data),
     }, scope),
 
-  deleteShoppingItem: (itemId: string, scope?: ShoppingRequestScope) =>
-    requestVoid(`/api/households/shopping/items/${itemId}`, { method: 'DELETE' }, scope),
+  deleteShoppingItem: (itemId: string, scope?: ShoppingRequestScope, hint?: ActivityHint) =>
+    requestVoid(`/api/households/shopping/items/${itemId}`, { method: 'DELETE' }, scope, hint),
 
   // Cookbooks
   getCookbookHousehold: () =>
@@ -937,8 +938,8 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  deleteCookbook: (id: string) =>
-    requestVoid(`/api/households/cookbooks/${id}`, { method: 'DELETE' }),
+  deleteCookbook: (id: string, name?: string) =>
+    requestVoid(`/api/households/cookbooks/${id}`, { method: 'DELETE' }, undefined, { screen: 'cookbooks', name }),
 
   // Organizers (tags, categories)
   // perPage -1 means "all of them" to Mealie (it interprets -1 as get_all, with
@@ -1062,7 +1063,7 @@ export const api = {
       }));
       return request(schemas.shoppingDetailSchema, `/api/households/shopping/lists/${listId}/recipe`, {
         method: 'POST', body: JSON.stringify(payloads),
-      }, scope);
+      }, scope, { screen: 'shopping', listId, recipeIds });
     };
     if (!actor) return submit();
     return (async () => {
@@ -1084,11 +1085,11 @@ export const api = {
   // Asks the server to decrement this recipe's contribution. Shopping items
   // may have been merged or edited: this is not a lossless undo of an addition.
   // Route and recipeDecrementQuantity match Mealie's published schema.
-  removeRecipeFromShoppingList: (listId: string, recipeId: string, decrementQuantity = 1, scope?: ShoppingRequestScope) =>
+  removeRecipeFromShoppingList: (listId: string, recipeId: string, decrementQuantity = 1, scope?: ShoppingRequestScope, name?: string) =>
     request(schemas.shoppingDetailSchema, `/api/households/shopping/lists/${listId}/recipe/${recipeId}/delete`, {
       method: 'POST',
       body: JSON.stringify({ recipeDecrementQuantity: decrementQuantity }),
-    }, scope),
+    }, scope, { screen: 'shopping', listId, name }),
 
   // "What can I make?" — suggests recipes from foods/tools you have on hand.
   getRecipeSuggestions: (params: { foods?: string[]; tools?: string[]; limit?: number }) => {

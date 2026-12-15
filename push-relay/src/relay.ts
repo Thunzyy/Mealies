@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   clientEvent, enrollment, groupHeader, householdHeader, installationHeader, installationIdentity, instanceHeader,
-  preferenceChange, pushPath, pushServerUrl, userHeader, type PushStatus, type PushTarget,
+  preferenceChange, previewLabel, pushPath, pushServerUrl, userHeader, type PushStatus, type PushTarget,
 } from '../../src/lib/push/contract.ts';
 import { MealieDirectory, RequestError, managesHousehold, resolveMode, sha256, type MealieFetch, type Member } from './instance.ts';
 import type { Caller, PushStore } from './store.ts';
@@ -24,7 +24,7 @@ const maxBody = 96_000;
 const eventsPerMinute = 120;
 
 type Answer = PushStatus | PushTarget | { ok: boolean } | { queued: true }
-  | { version: 1; available: boolean; mode?: 'verified' | 'open' };
+  | { version: 1; available: boolean; mode?: 'verified' | 'open'; previews?: boolean };
 
 function json(status: number, value?: Answer) {
   return new Response(value === undefined ? null : JSON.stringify(value), {
@@ -100,17 +100,19 @@ export function createRelay(deps: RelayDeps) {
     }
     const mode = instance ? await resolveMode(instance, mealie, store, now()) : 'unavailable';
     if (method === 'GET' && route === 'availability') {
-      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode });
+      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode, previews: true });
     }
     if (!instance || mode === 'unavailable') throw new RequestError(404);
 
     let caller: Caller;
+    let verifiedName: string | undefined;
     let members: () => Promise<ReadonlyMap<string, { manager: boolean }> | null>;
     if (mode === 'verified') {
       const token = request.headers.get('authorization')?.match(/^Bearer (\S{1,8192})$/i)?.[1];
       if (!token) throw new RequestError(401);
       const directory = new MealieDirectory(instance, mealie);
       const profile = await directoryRead(() => directory.self(token));
+      verifiedName = previewLabel(profile.fullName) ?? previewLabel(profile.username);
       caller = { id: profile.id, channel: await verifiedChannel(instance, profile), manager: managesHousehold(profile) };
       members = () => directoryRead(() => directory.members(profile, token));
     } else {
@@ -138,6 +140,7 @@ export function createRelay(deps: RelayDeps) {
       if (deps.limit && !(await deps.limit(caller.channel))) throw new RequestError(429);
       if (deps.limit && address && !(await deps.limit('ip:' + address))) throw new RequestError(429);
       const event = await body(request, clientEvent);
+      if (mode === 'verified') event.preview = { ...event.preview, actor: verifiedName };
       if (event.kind === 'memberJoined' && !caller.manager) throw new RequestError(403);
       if (await store.acceptEvent(caller, await members(), event, now())) kick(background);
       return json(202, { queued: true });

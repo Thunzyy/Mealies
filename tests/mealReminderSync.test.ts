@@ -49,7 +49,7 @@ const service: typeof Service = require('../src/lib/notifications/service');
 
 const t = (key: string) => key;
 const ids = () => fake.scheduled.map(s => s.identifier).sort();
-const enable = () => { fake.stored = JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: true }); };
+const enable = () => { fake.stored = JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: true, planningReminder: false }); };
 const PREFIX = 'mealie.reminder.meal.';
 
 beforeEach(() => {
@@ -58,6 +58,19 @@ beforeEach(() => {
   fake.permission = 'granted';
   fake.fetch = async () => ({ items: [] });
   enable();
+});
+
+test('first grant schedules the weekly reminder once even offline', async () => {
+  fake.stored = null;
+  fake.fetch = async () => { throw new Error('offline'); };
+  fake.permission = 'denied';
+  await service.syncMealReminders(t);
+  assert.deepEqual(ids(), []);
+  fake.permission = 'granted';
+  await service.syncMealReminders(t);
+  await service.syncMealReminders(t);
+  assert.deepEqual(ids(), ['mealie.reminder.planning']);
+  assert.equal(fake.scheduleCalls, 1);
 });
 
 test('a failed fetch leaves existing reminders untouched', async () => {
@@ -74,7 +87,7 @@ test('reminders off or permission denied cancels meal reminders', async () => {
   assert.deepEqual(ids(), []);
   fake.scheduled = [{ identifier: `${PREFIX}old` }];
   fake.permission = 'granted';
-  fake.stored = JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: false });
+  fake.stored = JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: false, planningReminder: false });
   await service.syncMealReminders(t);
   assert.deepEqual(ids(), []);
 });

@@ -27,11 +27,11 @@ export interface NotificationPreferences {
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  mealReminder: false,
+  mealReminder: true,
   mealHours: { breakfast: '08:00', lunch: '12:30', dinner: '19:30', snack: '16:00' },
   mealHoursByDay: {},
   mealLead: 'early',
-  planningReminder: false,
+  planningReminder: true,
   planningDay: 1,
   planningTime: '18:30',
 };
@@ -97,7 +97,7 @@ const mealHoursByDaySchema = z.object({
 }).catch({});
 
 const storedSchema = z.object({
-  mealReminder: z.boolean().catch(false),
+  mealReminder: z.boolean().catch(DEFAULT_NOTIFICATION_PREFERENCES.mealReminder),
   mealHours: z.object({
     breakfast: mealTimeSchema('breakfast'),
     lunch: mealTimeSchema('lunch'),
@@ -107,7 +107,7 @@ const storedSchema = z.object({
   // Absent before per-day hours existed: every day then keeps the usual hours.
   mealHoursByDay: mealHoursByDaySchema,
   mealLead: z.enum(MEAL_LEADS).catch(DEFAULT_NOTIFICATION_PREFERENCES.mealLead),
-  planningReminder: z.boolean().catch(false),
+  planningReminder: z.boolean().catch(DEFAULT_NOTIFICATION_PREFERENCES.planningReminder),
   planningDay: z.union(WEEKDAYS.map(day => z.literal(day))).catch(DEFAULT_NOTIFICATION_PREFERENCES.planningDay),
   planningTime: z.enum(REMINDER_TIMES).catch(DEFAULT_NOTIFICATION_PREFERENCES.planningTime),
 }).transform(stored => ({ ...stored, mealHoursByDay: pruneMealHoursByDay(stored.mealHoursByDay, stored.mealHours) }))

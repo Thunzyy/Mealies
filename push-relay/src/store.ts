@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  defaultEventFlags, eventFlags, language, mobileEventLifetime, target,
+  defaultEventFlags, eventFlags, eventKind, language, mobileEventLifetime, target,
   type ClientEvent, type PushPreferenceChange, type PushTarget, type enrollment,
 } from '../../src/lib/push/contract.ts';
 import type { Db, Stmt } from './db.ts';
@@ -21,9 +21,18 @@ export type Caller = { id: string; channel: string; manager: boolean };
 export type Mode = 'verified' | 'open' | 'unavailable';
 export type Enrollment = z.infer<typeof enrollment>;
 
+function preferenceDefaults(saved?: Enrollment['events']) {
+  // A legacy "all off" wrote only the previously active switches. Keep that installation silent.
+  const flags = { ...defaultEventFlags, ...saved };
+  if (saved?.recipeCreated === false && saved.shoppingItemAdded === false && !Object.values(saved).some(Boolean)) {
+    for (const kind of eventKind.options) if (defaultEventFlags[kind]) flags[kind] = false;
+  }
+  return flags;
+}
+
 const deviceRow = z.object({
   id: z.string(), channel: z.string(), user_id: z.string(), token: z.string().nullable(), language,
-  events: z.string().transform(value => eventFlags.parse(JSON.parse(value))),
+  events: z.string().transform(value => preferenceDefaults(eventFlags.parse(JSON.parse(value)))),
   enabled: z.number().transform(Boolean), manager: z.number().transform(Boolean),
   activated_at: z.number(), expires_at: z.number(), tested_at: z.number(),
 });
@@ -85,7 +94,7 @@ export class PushStore {
       if ((count?.n ?? 0) - (holder ? 1 : 0) >= channelCapacity) return 'full';
     }
     const enabledSince = device?.enabled && !moving && device.expires_at > now ? device.activated_at : now;
-    const flags = { ...defaultEventFlags, ...input.events };
+    const flags = preferenceDefaults(input.events);
     if (!caller.manager) delete flags.memberJoined;
     writes.push(this.db.prepare(`
       INSERT INTO devices (id, channel, user_id, token, language, events, enabled, manager, activated_at, expires_at)
@@ -121,8 +130,10 @@ export class PushStore {
     await this.db.prepare('UPDATE devices SET enabled = 0, token = NULL WHERE id = ? AND token = ?').bind(id, token).run();
   }
 
-  private queue(channel: string, kind: string, destination: PushTarget, occurredAt: number, devices: string[], now: number) {
-    const json = JSON.stringify(destination);
+  private queue(channel: string, kind: string, destination: PushTarget, occurredAt: number, devices: string[], now: number,
+    preview?: ClientEvent['preview']) {
+    // The preview travels with queued jobs only. message() parses the navigation target alone.
+    const json = JSON.stringify({ ...destination, preview });
     return devices.map(device => this.db.prepare(`
       INSERT INTO messages (id, device_id, channel, kind, target, occurred_at, authorized_until, due_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -150,7 +161,7 @@ export class PushStore {
       return member !== undefined && (event.kind !== 'memberJoined' || member.manager);
     });
     if (recipients.length) {
-      await this.db.batch(this.queue(author.channel, event.kind, event.target, occurredAt, recipients.map(item => item.id), now));
+      await this.db.batch(this.queue(author.channel, event.kind, event.target, occurredAt, recipients.map(item => item.id), now, event.preview));
     }
     return recipients.length;
   }
@@ -186,13 +197,13 @@ export class PushStore {
 
   async accepted(id: string, token: string, ticket: string, now: number) {
     await this.db.prepare(`
-      UPDATE messages SET state = 'ticket', ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
+      UPDATE messages SET state = 'ticket', target = json_remove(target, '$.preview'), ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
       WHERE id = ?
     `).bind(ticket, token, now + receiptDelay, id).run();
   }
 
   async settle(id: string, state: 'done' | 'dead') {
-    await this.db.prepare('UPDATE messages SET state = ?, sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?')
+    await this.db.prepare("UPDATE messages SET state = ?, target = json_remove(target, '$.preview'), sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?")
       .bind(state, id).run();
   }
 
@@ -204,6 +215,7 @@ export class PushStore {
 
   async prune(now: number) {
     await this.db.batch([
+      this.db.prepare("UPDATE messages SET target = json_remove(target, '$.preview'), state = 'dead' WHERE state IN ('queued', 'sending') AND authorized_until <= ?").bind(now),
       this.db.prepare('DELETE FROM messages WHERE occurred_at < ?').bind(now - retention),
       this.db.prepare('DELETE FROM seen_events WHERE received_at < ?').bind(now - retention),
       this.db.prepare('DELETE FROM messages WHERE device_id IN (SELECT id FROM devices WHERE expires_at <= ?)').bind(now),

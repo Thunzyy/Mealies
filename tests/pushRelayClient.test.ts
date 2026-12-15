@@ -29,9 +29,10 @@ const household = '00000000-0000-4000-8000-000000000020';
 const user = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
 
-function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://push.example.org') {
+function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://push.example.org', previews = false) {
   const storage = new Map<string, string>();
   const secure = new Map<string, string>();
+  const bodies: RequestInit['body'][] = [];
   const calls: { url: string; method: string; headers: Record<string, string> }[] = [];
   const down = new Set<string>();
   const home = { id: household, groupId: group, users: [{ id: other }, { id: user }],
@@ -76,9 +77,10 @@ function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://pu
         assert.equal(init.redirect, 'error');
         assert.equal(init.credentials, 'omit');
         const headers = Object.fromEntries(new Headers(init.headers));
+        bodies.push(init.body);
         calls.push({ url, method: init.method ?? 'GET', headers });
         if ([...down].some(relay => url.startsWith(relay + '/'))) throw new TypeError('Network request failed');
-        if (url.endsWith('/availability')) return Response.json(mode ? { version: 1, available: true, mode } : { version: 1, available: true });
+        if (url.endsWith('/availability')) return Response.json(mode ? { version: 1, available: true, mode, previews } : { version: 1, available: true });
         if (init.method === 'DELETE') return new Response(null, { status: 204 });
         if (url.endsWith('/client-events')) return Response.json({ queued: true });
         return Response.json({ version: 1, available: true, householdManager: false, installation: null });
@@ -90,7 +92,7 @@ function harness(mode: 'verified' | 'open' | undefined, buildRelay = 'https://pu
   const scope = { serverUrl: mode === 'open' ? 'http://192.168.42.2:9000' : 'https://mealie.example.org',
     token: 'session-token', isCurrent: () => true,
     member: { id: user, groupId: group, householdId: household } };
-  return { relay, client, calls, storage, scope, down, home, reads };
+  return { relay, client, bodies, calls, storage, scope, down, home, reads };
 }
 
 test('a relay typed by the user is validated; empty returns to the build relay', async () => {
@@ -102,6 +104,18 @@ test('a relay typed by the user is validated; empty returns to the build relay',
   await relay.loadPushRelay();
   assert.equal(relay.activePushRelay(), 'https://push.example.org');
   await assert.rejects(relay.savePushRelay('nope', async () => {}));
+});
+
+test('HTTP households send labels only over HTTPS to a preview-capable relay', async () => {
+  for (const previews of [false, true]) {
+    const { client, relay, bodies, calls, scope } = harness('open', undefined, previews);
+    await relay.loadPushRelay();
+    await client.publishClientEvent(scope, { id: crypto.randomUUID(), kind: 'shoppingItemAdded',
+      target: { screen: 'shopping' }, occurredAt: Date.now(), preview: { actor: 'Jo', name: 'Milk' } });
+    assert.equal(String(bodies.at(-1)).includes('Milk'), previews);
+    assert.ok(calls.at(-1)?.url.startsWith('https://push.example.org/'));
+    assert.equal(calls.at(-1)?.headers.authorization, undefined);
+  }
 });
 
 test('open phones share an opaque channel across addresses and rotate it on membership changes', async () => {

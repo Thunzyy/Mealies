@@ -27,6 +27,42 @@ async function setup(devices = 1) {
   return { store, transport, sent, receiptCalls, event };
 }
 
+test('the lock screen names the actor, item and list, then drops the preview after Expo accepts it', async () => {
+  const { store, transport, sent } = await setup();
+  const destination = { screen: 'shopping', listId: uuid(51) } as const;
+  await store.acceptEvent(author, null, {
+    id: uuid(114), kind: 'shoppingItemAdded', target: destination, occurredAt: start,
+    preview: { actor: 'Camille', name: 'Lait', list: 'Marché' },
+  }, start);
+  await tick(store, transport, start);
+  const [message] = sent[0];
+  assert.equal(message.title, 'Article ajouté · Marché');
+  assert.equal(message.body, 'Camille a ajouté « Lait ».');
+  assert.doesNotMatch(JSON.stringify(message.data), /Camille|Marché|Lait/);
+  const row = await store.db.prepare('SELECT target FROM messages').first<{ target: string }>();
+  assert.deepEqual(JSON.parse(row!.target), destination);
+});
+
+test('the recipient language controls titles and actions, keeping recipe names and civil dates', async () => {
+  const { store, transport, sent } = await setup();
+  await store.db.prepare("UPDATE devices SET language = 'en'").run();
+  await store.acceptEvent(author, null, {
+    id: uuid(120), kind: 'mealDeleted', target: { screen: 'planning', date: '2026-12-20' }, occurredAt: start,
+    preview: { actor: 'Sam', name: 'Crêpes' },
+  }, start);
+  await store.acceptEvent(author, null, {
+    id: uuid(121), kind: 'recipeCreated', target: { screen: 'recipes', slug: 'crepes' }, occurredAt: start,
+    preview: { actor: 'Sam', name: 'Crêpes' },
+  }, start);
+  await tick(store, transport, start);
+  const meal = sent[0].find(message => message.channelId === 'mealie-planning')!;
+  const recipe = sent[0].find(message => message.channelId === 'mealie-recipes')!;
+  assert.equal(meal.title, 'Meal removed · Dec 20');
+  assert.equal(meal.body, 'Sam removed “Crêpes”.');
+  assert.equal(recipe.title, 'Recipe added');
+  assert.equal(recipe.body, 'Sam added “Crêpes”.');
+});
+
 test('a stale job from another channel is discarded before delivery', async () => {
   const { store, transport, sent, event } = await setup();
   await event(1);

@@ -5,10 +5,18 @@ Members of a Mealie household get a notification when another member adds a shop
 ## Flow
 
 1. After a write that Mealie confirmed, the app turns it into a client event (`src/lib/push/activity.ts`) and queues it locally for 15 minutes (`outbox.ts`).
-2. The app sends it to the push relay (`client.ts`), which finds the other enrolled phones of the household and sends a generic notification through the Expo push service.
+2. The app sends it to the push relay (`client.ts`), which finds the other enrolled phones of the household and sends a localized alert through the Expo push service.
 3. Tapping the notification asks the relay for its destination, then opens it in the app after authentication.
 
 The relay lives in [`push-relay/`](../../push-relay/README.md): one code base that runs as a Cloudflare Worker (D1, Cron Trigger) or as a Docker container (Node 24, SQLite).
+
+## Lock screen previews
+
+New installations subscribe to recipe creation and to additions and removals of shopping items, shopping lists and planned meals. Local meal and weekly planning reminders start enabled and require OS permission. Item and list edits (including checking off an item), categories, tags and labels never trigger a push. Account announcements use the separate Mealie account setting.
+
+The relay advertises support with `previews` on availability. A compatible app sends only single-line display labels (actor, subject, shopping list, up to 64 characters each) alongside the event and destination. Recipe imports may require a read to resolve the title. Deletes use the previous title and date after Mealie confirms success. Verified mode uses the authenticated Mealie profile for the actor. In household-channel mode the sender supplies that label.
+
+These names can appear on the lock screen and travel through the HTTPS relay, Expo and the OS push service. The relay removes the preview when Expo accepts a message or the job is discarded. The notification data contains opaque IDs. A tap still needs an authenticated destination lookup. Older apps or relays can omit details.
 
 ## Android builds
 

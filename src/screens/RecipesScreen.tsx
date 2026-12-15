@@ -204,7 +204,7 @@ export default function RecipesScreen({ navigation }: Props) {
         if (deleting.current) return;
         deleting.current = true;
         try {
-          await api.deleteRecipe(recipe.slug);
+          await api.deleteRecipe(recipe.slug, recipe.name);
           setFavoriteRecipesFull(previous => previous.filter(item => item.id !== recipe.id));
           setFavoriteReload(value => value + 1);
           void refresh();

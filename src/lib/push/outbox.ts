@@ -17,7 +17,10 @@ async function readEntries() {
   const saved = await AsyncStorage.getItem(storageKey);
   if (!saved) { savedCount = 0; return []; }
   try {
-    const entries = entry.array().parse(JSON.parse(saved)).filter(item => Date.now() - item.event.occurredAt < mobileEventLifetime);
+    const entries = z.array(z.unknown()).parse(JSON.parse(saved)).flatMap(value => {
+      const row = entry.safeParse(value);
+      return row.success && Date.now() - row.data.event.occurredAt < mobileEventLifetime ? [row.data] : [];
+    });
     savedCount = entries.length;
     return entries;
   } catch { return []; }
@@ -34,7 +37,7 @@ function editEntries(edit: (entries: Entry[]) => Entry[]) {
 }
 
 export async function reportActivities(account: string, scope: PushScope,
-  activities: Pick<ClientEvent, 'kind' | 'target'>[]) {
+  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview'>[]) {
   const occurredAt = Date.now();
   await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(activity => ({
     account, event: { ...activity, id: randomUUID(), occurredAt },

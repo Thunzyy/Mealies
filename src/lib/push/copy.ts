@@ -19,7 +19,6 @@ const settings = {
     shopping: "Shopping",
     planning: "Meal plan",
     cookbooks: "Cookbooks",
-    organization: "Organization",
     household: "Household",
   },
   fr: {
@@ -40,7 +39,6 @@ const settings = {
     shopping: "Courses",
     planning: "Planning",
     cookbooks: "Livres",
-    organization: "Organisation",
     household: "Foyer",
   },
   de: {
@@ -61,7 +59,6 @@ const settings = {
     shopping: "Einkauf",
     planning: "Essensplan",
     cookbooks: "Kochbücher",
-    organization: "Organisation",
     household: "Haushalt",
   },
   es: {
@@ -82,7 +79,6 @@ const settings = {
     shopping: "Compras",
     planning: "Plan de comidas",
     cookbooks: "Libros de cocina",
-    organization: "Organización",
     household: "Hogar",
   },
   pt: {
@@ -103,7 +99,6 @@ const settings = {
     shopping: "Compras",
     planning: "Plano de refeições",
     cookbooks: "Livros de receitas",
-    organization: "Organização",
     household: "Agregado",
   },
 };
@@ -144,13 +139,6 @@ const labels = {
     es: "Artículo añadido",
     pt: "Artigo adicionado",
   },
-  shoppingItemUpdated: {
-    en: "Shopping item changed",
-    fr: "Article modifié",
-    de: "Artikel geändert",
-    es: "Artículo modificado",
-    pt: "Artigo alterado",
-  },
   shoppingItemDeleted: {
     en: "Shopping item removed",
     fr: "Article retiré",
@@ -164,13 +152,6 @@ const labels = {
     de: "Einkaufsliste erstellt",
     es: "Lista creada",
     pt: "Lista criada",
-  },
-  shoppingListUpdated: {
-    en: "Shopping list changed",
-    fr: "Liste modifiée",
-    de: "Einkaufsliste geändert",
-    es: "Lista modificada",
-    pt: "Lista alterada",
   },
   shoppingListDeleted: {
     en: "Shopping list removed",
@@ -220,69 +201,6 @@ const labels = {
     de: "Kochbuch gelöscht",
     es: "Libro eliminado",
     pt: "Livro eliminado",
-  },
-  categoryCreated: {
-    en: "Category created",
-    fr: "Catégorie créée",
-    de: "Kategorie erstellt",
-    es: "Categoría creada",
-    pt: "Categoria criada",
-  },
-  categoryUpdated: {
-    en: "Category changed",
-    fr: "Catégorie modifiée",
-    de: "Kategorie geändert",
-    es: "Categoría modificada",
-    pt: "Categoria alterada",
-  },
-  categoryDeleted: {
-    en: "Category removed",
-    fr: "Catégorie supprimée",
-    de: "Kategorie gelöscht",
-    es: "Categoría eliminada",
-    pt: "Categoria eliminada",
-  },
-  tagCreated: {
-    en: "Tag created",
-    fr: "Tag créé",
-    de: "Tag erstellt",
-    es: "Etiqueta creada",
-    pt: "Tag criada",
-  },
-  tagUpdated: {
-    en: "Tag changed",
-    fr: "Tag modifié",
-    de: "Tag geändert",
-    es: "Etiqueta modificada",
-    pt: "Tag alterada",
-  },
-  tagDeleted: {
-    en: "Tag removed",
-    fr: "Tag supprimé",
-    de: "Tag gelöscht",
-    es: "Etiqueta eliminada",
-    pt: "Tag eliminada",
-  },
-  labelCreated: {
-    en: "Shopping label created",
-    fr: "Étiquette de courses créée",
-    de: "Einkaufsetikett erstellt",
-    es: "Rótulo de compra creado",
-    pt: "Etiqueta de compras criada",
-  },
-  labelUpdated: {
-    en: "Shopping label changed",
-    fr: "Étiquette de courses modifiée",
-    de: "Einkaufsetikett geändert",
-    es: "Rótulo de compra modificado",
-    pt: "Etiqueta de compras alterada",
-  },
-  labelDeleted: {
-    en: "Shopping label removed",
-    fr: "Étiquette de courses supprimée",
-    de: "Einkaufsetikett gelöscht",
-    es: "Rótulo de compra eliminado",
-    pt: "Etiqueta de compras eliminada",
   },
   memberJoined: {
     en: "New household member",

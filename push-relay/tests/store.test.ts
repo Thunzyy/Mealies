@@ -16,12 +16,26 @@ const event = (id: number, kind: 'recipeCreated' | 'shoppingItemAdded' | 'member
 });
 
 for (const [name, open] of backends) {
+  test(name + ': legacy choices survive retirement and all off stays off', async () => {
+    const store = new PushStore(await open());
+    await store.register('old', sam, enroll(1), now);
+    const saved = { shoppingListUpdated: true, tagDeleted: false, recipeCreated: false, shoppingItemAdded: false };
+    await store.db.prepare('UPDATE devices SET events = ? WHERE id = ?').bind(JSON.stringify(saved), 'old').run();
+    const flags = (await store.device('old'))!.events;
+    assert.equal('shoppingListUpdated' in flags, false);
+    assert.ok(Object.values(flags).every(enabled => !enabled));
+    await store.update('old', sam, { kind: 'mealCreated', enabled: true });
+    assert.equal((await store.device('old'))?.events.shoppingListCreated, false);
+    assert.equal((await store.device('old'))?.events.mealCreated, true);
+  });
+
   test(`${name}: registration rules`, async () => {
     const store = new PushStore(await open());
     assert.equal(await store.register('a', sam, enroll(1, false), now), 'conflict', 'cannot renew an unknown device');
     assert.equal(await store.register('a', sam, enroll(1), now), 'ok');
     const device = await store.device('a');
-    assert.deepEqual(device?.events, { recipeCreated: true, shoppingItemAdded: true });
+    assert.deepEqual(device?.events, { recipeCreated: true, shoppingItemAdded: true, shoppingItemDeleted: true,
+      shoppingListCreated: true, shoppingListDeleted: true, mealCreated: true, mealDeleted: true });
     assert.equal(await store.register('a', alex, enroll(1), now), 'conflict', 'another user cannot take the id');
     assert.equal(await store.register('b', alex, enroll(1), now), 'conflict', 'a token cannot move to another user');
     assert.equal(await store.register('c', sam, enroll(1), now + 1), 'ok', 'own token moves to a new id');

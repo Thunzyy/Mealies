@@ -56,11 +56,11 @@ export function useCookbooks(profileHouseholdId?: string) {
   }, [refresh]);
 
   const deleteCookbook = useCallback(async (id: string) => {
-    await api.deleteCookbook(id);
+    await api.deleteCookbook(id, cookbooks.find(book => book.id === id)?.name);
     invalidateCookbookPage(id);
     setCookbooks(prev => prev.filter(c => c.id !== id));
     void refresh();
-  }, [refresh]);
+  }, [refresh, cookbooks]);
 
   return { cookbooks, householdId, loading, error, refresh, createCookbook, updateCookbook, deleteCookbook };
 }

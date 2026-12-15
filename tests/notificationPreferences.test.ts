@@ -27,8 +27,9 @@ test('meal times migrate, validate and step by quarter hours', () => {
 });
 
 test('reminder plan only schedules the weekly reminder with a fixed identifier', () => {
-  assert.deepEqual(reminderPlan(DEFAULT_NOTIFICATION_PREFERENCES), []);
-  assert.deepEqual(reminderPlan({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: true }), []);
+  assert.equal(DEFAULT_NOTIFICATION_PREFERENCES.mealReminder, true);
+  assert.equal(reminderPlan(DEFAULT_NOTIFICATION_PREFERENCES)[0].id, PLANNING_REMINDER_ID);
+  assert.deepEqual(reminderPlan({ ...DEFAULT_NOTIFICATION_PREFERENCES, planningReminder: false }), []);
   const plan = reminderPlan({ ...DEFAULT_NOTIFICATION_PREFERENCES, mealReminder: true, planningReminder: true, planningDay: 7, planningTime: '19:30' });
   assert.deepEqual(plan, [
     { id: PLANNING_REMINDER_ID, kind: 'planning', trigger: { type: 'weekly', weekday: 7, hour: 19, minute: 30 } },
@@ -53,7 +54,7 @@ test('notification settings offer one switch for everything', () => {
   const source = readFileSync('src/components/settings/NotificationSettings.tsx', 'utf8');
   assert.match(source, /t\('appNotifications\.all'\)/);
   assert.match(source, /push\.change\(\{ kinds, enabled: target \}\)/);
-  assert.match(source, /checked=\{allTarget \?\? \(subscribed && events\[kind\] === true\)\}/);
+  assert.match(source, /checked=\{allTarget \?\? \(\(subscribed \|\| !device\) && events\[kind\] === true\)\}/);
   assert.match(source, /mealReminder: target, planningReminder: target/);
   // The main switch uses the same card and switch row as the event groups.
   assert.doesNotMatch(source, /allHint|appNotifications\.activity/);

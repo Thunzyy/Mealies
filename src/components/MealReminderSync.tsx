@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { usePush } from '../context/PushContext';
 import { subscribeMealPlanChanges } from '../lib/mealPlanChanges';
 import { stopMealReminderSync, subscribeMealReminderSettings, syncMealReminders } from '../lib/notifications/service';
 
@@ -8,6 +9,7 @@ import { stopMealReminderSync, subscribeMealReminderSettings, syncMealReminders 
 export default function MealReminderSync() {
   // `t` changes with the interface language, so notification text follows it.
   const { t } = useTranslation();
+  const { permission } = usePush();
 
   useEffect(() => {
     const sync = () => { syncMealReminders(t).catch(() => undefined); };
@@ -20,7 +22,7 @@ export default function MealReminderSync() {
       unsubscribePlan();
       unsubscribeSettings();
     };
-  }, [t]);
+  }, [t, permission]);
 
   // Sign-out unmounts the signed-in stack: drop the reminders of that account.
   useEffect(() => () => { stopMealReminderSync().catch(() => undefined); }, []);

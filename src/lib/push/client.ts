@@ -18,7 +18,7 @@ const unavailable = { version: 1, available: false, householdManager: false, ins
 export type PushScope = ShoppingRequestScope & {
   member?: { id: string; groupId?: string | null; householdId?: string | null };
 };
-const relayModes = new Map<string, RelayMode>();
+const relayModes = new Map<string, { mode: RelayMode; previews: boolean }>();
 const devicePreference = z.object({ paused: z.boolean(), events: eventFlags.optional() });
 type DevicePreference = z.infer<typeof devicePreference>;
 const permissionKey = 'mealie_mobile.push_permission_requested';
@@ -159,22 +159,23 @@ async function readRelayMode(relay: string, scope: PushScope): Promise<RelayMode
   }
   // A relay without modes verifies every instance it accepts.
   const mode = response.mode ?? 'verified';
-  relayModes.set(modeKey(relay, scope.serverUrl), mode);
+  relayModes.set(modeKey(relay, scope.serverUrl), { mode, previews: response.previews === true });
   return mode;
 }
 
-async function scopedRead<T>(scope: PushScope, schema: z.ZodType<T>, path: string, options: RequestInit) {
+async function scopedRead<T>(scope: PushScope, schema: z.ZodType<T>, path: string, options: RequestInit, event?: ClientEvent) {
   if (!scope.isCurrent()) throw new Error('Session changed');
   const relay = activePushRelay();
   let result: T;
   if (relay) {
     // One relay for the whole request: a relay switched meanwhile never receives this session's token.
-    const mode = relayModes.get(modeKey(relay, scope.serverUrl)) ?? await readRelayMode(relay, scope);
+    const mode = relayModes.get(modeKey(relay, scope.serverUrl))?.mode ?? await readRelayMode(relay, scope);
     const identity = mode === 'open' ? await openIdentity(relay, scope)
       : mode === 'verified' && scope.token && pushServerUrl(scope.serverUrl, true)
         ? { Authorization: 'Bearer ' + scope.token } : undefined;
     if (!scope.isCurrent() || relay !== activePushRelay()) throw new Error('Session changed');
     if (!identity) throw new MealieHttpError(404, 'Push relay unavailable for this session');
+    if (event && relayModes.get(modeKey(relay, scope.serverUrl))?.previews) options.body = JSON.stringify(event);
     result = schema.parse(await managedRequest(relay, scope.serverUrl, path, options, identity));
   } else {
     // Older builds can use a push endpoint on Mealie itself. Never use that fallback on HTTP.
@@ -223,8 +224,8 @@ export function updatePush(scope: PushScope, key: string, change: PushPreference
 
 export function publishClientEvent(scope: PushScope, event: ClientEvent) {
   return scopedRead(scope, z.object({ queued: z.literal(true) }), '/client-events', {
-    method: 'POST', body: JSON.stringify(event),
-  });
+    method: 'POST', body: JSON.stringify({ ...event, preview: undefined }),
+  }, event);
 }
 
 export function openPush(scope: PushScope, key: string, message: string) {

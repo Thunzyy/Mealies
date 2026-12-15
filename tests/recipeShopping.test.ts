@@ -177,6 +177,7 @@ test('recipe details cannot add ingredients while this list has an in-flight mer
 
 type DeleteListAction = (id: string) => Promise<void>;
 interface DeleteListContext {
+  listsRef: { current: Array<{ id: string }> };
   serverUrl: string;
   scope: string;
   requestScope: { isCurrent: () => boolean };
@@ -197,6 +198,7 @@ test('returning to the lists index cannot delete a list while its merge is in fl
   let deletes = 0;
   let lists = [{ id: 'synthetic-list' }];
   const context: DeleteListContext = {
+    listsRef: { current: lists },
     serverUrl: 'https://synthetic-lists-index.example', shoppingMergeBlockKey, shoppingMutationGateFor,
     scope: 'synthetic-scope', currentScope: { current: 'synthetic-scope' },
     requestScope: { isCurrent: () => true },

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { eventKind, groupForEvent, pushChannel, type notificationData } from '../../src/lib/push/contract.ts';
+import { eventKind, groupForEvent, pushChannel, pushPreview, target, type notificationData, type PushEventKind, type PushLanguage } from '../../src/lib/push/contract.ts';
 import { eventLabel, pushCopy } from '../../src/lib/push/copy.ts';
 import { deliveryLifetime, type PushJob, type PushStore } from './store.ts';
 
@@ -63,6 +63,36 @@ async function providerError(store: PushStore, job: PushJob, token: string, stat
   await store.settle(job.id, 'dead');
 }
 
+const actions = {
+  recipeCreated: 'add', recipeUpdated: 'edit', recipeDeleted: 'remove', recipeTimeline: 'edit',
+  shoppingItemAdded: 'add', shoppingItemDeleted: 'remove', shoppingListCreated: 'create', shoppingListDeleted: 'remove',
+  mealCreated: 'plan', mealUpdated: 'edit', mealDeleted: 'remove',
+  cookbookCreated: 'create', cookbookUpdated: 'edit', cookbookDeleted: 'remove', memberJoined: 'add',
+} as const satisfies Record<PushEventKind, string>;
+
+const verbs = {
+  en: { add: 'added', edit: 'updated', remove: 'removed', create: 'created', plan: 'planned' },
+  fr: { add: 'a ajouté', edit: 'a modifié', remove: 'a retiré', create: 'a créé', plan: 'a prévu' },
+  es: { add: 'añadió', edit: 'actualizó', remove: 'eliminó', create: 'creó', plan: 'planificó' },
+  pt: { add: 'adicionou', edit: 'alterou', remove: 'removeu', create: 'criou', plan: 'planeou' },
+  de: { add: 'hinzugefügt', edit: 'geändert', remove: 'entfernt', create: 'erstellt', plan: 'geplant' },
+};
+
+function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage) {
+  const stored = JSON.parse(job.target);
+  const destination = target.parse(stored);
+  const { actor, name, list } = pushPreview.optional().parse(stored.preview) ?? {};
+  const date = destination.screen === 'planning'
+    ? new Date(destination.date).toLocaleDateString(lang, { timeZone: 'UTC', day: 'numeric', month: 'short' }) : undefined;
+  const title = [eventLabel(kind, lang), destination.screen === 'shopping' ? list : date].filter(Boolean).join(' · ');
+  const subject = name || (destination.screen === 'recipes' ? destination.slug?.replace(/[-_]+/g, ' ') : undefined);
+  if (!actor || !subject) return { title, body: subject || actor || pushCopy(lang).openApp };
+  const verb = verbs[lang][actions[kind]];
+  const body = lang === 'de' ? actor + ' hat „' + subject + '“ ' + verb + '.'
+    : actor + ' ' + verb + (lang === 'fr' ? ' « ' + subject + ' ».' : ' “' + subject + '”.');
+  return { title, body };
+}
+
 async function send(store: PushStore, transport: PushTransport, jobs: PushJob[], now: number) {
   const pending: { job: PushJob; message: ExpoMessage }[] = [];
   for (const job of jobs) {
@@ -77,8 +107,8 @@ async function send(store: PushStore, transport: PushTransport, jobs: PushJob[],
     const group = groupForEvent(kind);
     pending.push({ job, message: {
       to: device.token,
-      title: kind === 'test' ? pushCopy(device.language).testNotice : eventLabel(kind, device.language),
-      body: pushCopy(device.language).openApp,
+      ...(kind === 'test' ? { title: pushCopy(device.language).testNotice, body: pushCopy(device.language).openApp }
+        : notificationText(job, kind, device.language)),
       data: { source: 'mealie-mobile-push', version: 1, installation: device.id, message: job.id },
       ttl: Math.max(1, Math.ceil((job.occurred_at + deliveryLifetime - now) / 1000)),
       priority: 'high', sound: 'default', channelId: pushChannel(group), threadId: pushChannel(group),

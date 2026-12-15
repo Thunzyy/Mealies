@@ -206,7 +206,8 @@ test('a Store build without an embedded profile prompts and enrolls a new accoun
   await ios.refresh();
   assert.deepEqual(ios.result(), {
     signingRequired: false, notice: undefined, prompts: 1, tokenRequests: 1,
-    installations: [{ enabled: true, events: { recipeCreated: true, shoppingItemAdded: true } }],
+    installations: [{ enabled: true, events: { recipeCreated: true, shoppingItemAdded: true, shoppingItemDeleted: true,
+      shoppingListCreated: true, shoppingListDeleted: true, mealCreated: true, mealDeleted: true } }],
   });
 });
 

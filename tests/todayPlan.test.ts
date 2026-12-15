@@ -92,7 +92,7 @@ test('saved notes and recipes share the long press menu, with Open and Cook only
   assert.match(page, /onPress=\{open\} onLongPress=\{recipe \|\| first.id >= 0 \? .*onMenu/);
   assert.match(page, /onAccessibilityAction=.*'cook'.*cook\(\)/);
   assert.doesNotMatch(page, /AppAlert\.alert\(t\('mealPlan\.removeFromPlanTitle'/);
-  assert.match(page, /const removeFromPlan = async [\s\S]*await api\.deleteMealPlan\(id\);\s+setEntries\(list => list\?\.filter\(entry => entry\.id !== id\)\)/);
+  assert.match(page, /const removeFromPlan = async [\s\S]*await api\.deleteMealPlan\(id, target\.entry\);\s+setEntries\(list => list\?\.filter\(entry => entry\.id !== id\)\)/);
   assert.match(page, /target\.entry\.id >= 0 && <CardRow icon="calendar-minus"/);
   const menu = page.slice(page.indexOf('<AppSheet'), page.indexOf('</AppSheet>'));
   assert.match(menu, /title=\{target.name\} onClose=\{cancel\}/);

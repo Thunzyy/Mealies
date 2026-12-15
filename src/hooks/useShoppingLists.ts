@@ -1,6 +1,7 @@
 import { readSessionCache, writeSessionCache, sessionCacheKey } from '../lib/sessionCache';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { itemName } from '../lib/push/activity';
 import { api } from '../lib/mealieApi';
 import type { ShoppingLabel, ShoppingList, ShoppingListItem, ShoppingListWithItems } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -79,7 +80,7 @@ export function useShoppingLists() {
   const deleteList = useCallback(async (id: string) => {
     await shoppingMutationGateFor(shoppingMergeBlockKey(serverUrl, id)).run(async () => {
       if (currentScope.current !== scope) return;
-      await api.deleteShoppingList(id, requestScope);
+      await api.deleteShoppingList(id, requestScope, listsRef.current.find(row => row.id === id)?.name);
       if (currentScope.current === scope) setLists(prev => prev.filter(l => l.id !== id));
     });
   }, [serverUrl, scope, requestScope]);
@@ -185,7 +186,7 @@ export function useShoppingListDetail(listId: string) {
   const addItem = useCallback((note: string, quantity?: number, labelId?: string) => runMutation(async () => {
     if (!user) throw new Error('Session unavailable');
     const before = await transport.readList(listId);
-    const changes = await api.addShoppingItem(listId, note, quantity, labelId, requestScope);
+    const changes = await api.addShoppingItem(listId, note, quantity, labelId, requestScope, before.name);
     // Ranking is local and must never turn a confirmed server write into a failure.
     void shoppingProductHistory.record(shoppingProductUsageKey(serverUrl, user.id), note).catch(() => undefined);
     if (activeScope.current !== scope) return;
@@ -278,13 +279,14 @@ export function useShoppingListDetail(listId: string) {
   });
 
   const deleteItem = useCallback((itemId: string) => runMutation(async () => {
-    await api.deleteShoppingItem(itemId, requestScope);
+    const item = list?.listItems.find(row => row.id === itemId);
+    await api.deleteShoppingItem(itemId, requestScope, { screen: 'shopping', listId, list: list?.name, name: item && itemName(item) });
     if (activeScope.current !== scope) return;
     setList(prev => prev
       ? { ...prev, listItems: prev.listItems.filter(i => i.id !== itemId) }
       : prev
     );
-  }), [runMutation, requestScope, scope]);
+  }), [runMutation, requestScope, scope, list, listId]);
 
   // Mealie's own meal-plan endpoint takes an arbitrary start/end date range
   // (no "one week at a time" restriction server-side) -- this fetches one or
@@ -310,9 +312,10 @@ export function useShoppingListDetail(listId: string) {
   }), [listId, refresh, runMutation, user, requestScope]);
 
   const removeRecipe = useCallback((recipeId: string) => runMutation(async () => {
-    await api.removeRecipeFromShoppingList(listId, recipeId, 1, requestScope);
+    await api.removeRecipeFromShoppingList(listId, recipeId, 1, requestScope,
+      list?.recipeReferences?.find(ref => ref.recipeId === recipeId)?.recipe.name);
     await refresh();
-  }), [listId, refresh, runMutation, requestScope]);
+  }), [listId, refresh, runMutation, requestScope, list]);
 
   const mergeDuplicates = useCallback(() => runMutation(async () => {
     if (mergeBlocked) return 0;

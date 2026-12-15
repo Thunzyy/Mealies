@@ -25,21 +25,19 @@ export function pushServerUrl(value: string, httpsOnly = false): string | undefi
 
 export const pushGroups = {
   recipes: ['recipeCreated', 'recipeUpdated', 'recipeDeleted', 'recipeTimeline'],
-  shopping: ['shoppingItemAdded', 'shoppingItemUpdated', 'shoppingItemDeleted',
-    'shoppingListCreated', 'shoppingListUpdated', 'shoppingListDeleted'],
+  shopping: ['shoppingItemAdded', 'shoppingItemDeleted',
+    'shoppingListCreated', 'shoppingListDeleted'],
   planning: ['mealCreated', 'mealUpdated', 'mealDeleted'],
   cookbooks: ['cookbookCreated', 'cookbookUpdated', 'cookbookDeleted'],
-  organization: ['categoryCreated', 'categoryUpdated', 'categoryDeleted',
-    'tagCreated', 'tagUpdated', 'tagDeleted', 'labelCreated', 'labelUpdated', 'labelDeleted'],
   household: ['memberJoined'],
 } as const;
 
 export const eventKind = z.enum([
   ...pushGroups.recipes, ...pushGroups.shopping, ...pushGroups.planning,
-  ...pushGroups.cookbooks, ...pushGroups.organization, ...pushGroups.household,
+  ...pushGroups.cookbooks, ...pushGroups.household,
 ]);
 export type PushEventKind = z.infer<typeof eventKind>;
-export const pushGroup = z.enum(['recipes', 'shopping', 'planning', 'cookbooks', 'organization', 'household']);
+export const pushGroup = z.enum(['recipes', 'shopping', 'planning', 'cookbooks', 'household']);
 export const pushChannel = (group: string) => 'mealie-' + group;
 
 export function groupForEvent(kind: PushEventKind | 'test') {
@@ -48,10 +46,22 @@ export function groupForEvent(kind: PushEventKind | 'test') {
   }
   return 'test';
 }
-export const eventFlags = z.partialRecord(eventKind, z.boolean());
+// Old installations and saved choices can still contain retired switches.
+const retired = new Set([
+  'shoppingItemUpdated', 'shoppingListUpdated',
+  ...['category', 'tag', 'label'].flatMap(prefix => ['Created', 'Updated', 'Deleted'].map(action => prefix + action)),
+]);
+export const eventFlags = z.record(z.string(), z.boolean()).transform(flags =>
+  Object.fromEntries(Object.entries(flags).filter(([kind]) => !retired.has(kind)))
+).pipe(z.partialRecord(eventKind, z.boolean()));
 export const defaultEventFlags: Readonly<z.infer<typeof eventFlags>> = {
   recipeCreated: true,
   shoppingItemAdded: true,
+  shoppingItemDeleted: true,
+  shoppingListCreated: true,
+  shoppingListDeleted: true,
+  mealCreated: true,
+  mealDeleted: true,
 };
 
 export const language = z.enum(['fr', 'en', 'de', 'es', 'pt']);
@@ -68,17 +78,32 @@ export type PushTarget = z.infer<typeof target>;
 
 const eventScreens = new Map([
   ['recipes', 'recipes'], ['shopping', 'shopping'], ['planning', 'planning'], ['cookbooks', 'cookbooks'],
-  ['organization', 'settings'], ['household', 'settings'],
+  ['household', 'settings'],
 ]);
 
+// Only single-line display labels may cross the relay boundary.
+export function previewLabel(value: string | null | undefined): string | undefined {
+  if (!value || /@|:\/\/|Bearer\s/i.test(value)) return;
+  const text = value.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim();
+  if (!text) return;
+  const chars = Array.from(text);
+  return chars.length > 64 ? chars.slice(0, 63).join('') + '…' : text;
+}
+
+const label = z.string().max(128).refine(value => previewLabel(value) === value);
+export const pushPreview = z.strictObject({
+  actor: label.optional(), name: label.optional(), list: label.optional(),
+});
+export type PushPreview = z.infer<typeof pushPreview>;
+
 export const clientEvent = z.strictObject({
-  id: z.uuidv4(), kind: eventKind, target, occurredAt: z.int().nonnegative(),
+  id: z.uuidv4(), kind: eventKind, target, preview: pushPreview.optional(), occurredAt: z.int().nonnegative(),
 }).refine(event => event.target.screen === eventScreens.get(groupForEvent(event.kind)));
 export type ClientEvent = z.infer<typeof clientEvent>;
 
 export const relayMode = z.enum(['verified', 'open']);
 export type RelayMode = z.infer<typeof relayMode>;
-export const relayAvailability = z.object({ version: z.literal(1), available: z.boolean(), mode: relayMode.optional() });
+export const relayAvailability = z.object({ version: z.literal(1), available: z.boolean(), mode: relayMode.optional(), previews: z.boolean().optional() });
 
 const installationId = z.string().regex(/^[a-f0-9]{64}$/);
 export const notificationData = z.object({

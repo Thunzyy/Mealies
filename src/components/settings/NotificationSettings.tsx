@@ -175,7 +175,7 @@ export default function NotificationSettings({ onClose }: { onClose: () => void 
           <Text accessibilityRole="header" style={surfaces.label}>{pushGroupLabel(copy, group)}</Text>
           <Card>
             {kinds.map((kind, index) => <SettingsToggle first={index === 0} key={kind} label={eventLabel(kind, push.locale)}
-              checked={allTarget ?? (subscribed && events[kind] === true)} pending={applyingAll}
+              checked={allTarget ?? ((subscribed || !device) && events[kind] === true)} pending={applyingAll}
               disabled={switchesLocked} onChange={() => toggleEvent(kind)} />)}
           </Card>
         </View>;

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import ActionButton from '../ActionButton';
 import { Card } from '../norish/Card';
+import SettingsRow from './SettingsRow';
 import FormField from '../FormField';
 import { useAuth } from '../../context/AuthContext';
 import { revokeOtherPushKeys } from '../../lib/push/client';
@@ -15,6 +16,7 @@ export default function PushRelayField() {
   const styles = useThemedStyles(createStyles);
   const { serverUrl, token } = useAuth();
   const relay = usePushRelay();
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<'relayInvalid' | 'relayFailed'>();
   const [busy, setBusy] = useState(false);
@@ -38,8 +40,11 @@ export default function PushRelayField() {
     }
   };
 
-  return <Card><View style={styles.card}>
-    <FormField label={t('appNotifications.relay')} value={value} onChangeText={text => { setDraft(text); setError(undefined); }}
+  return <Card>
+    <SettingsRow first label={t('appNotifications.relay')} expanded={expanded} disabled={busy}
+      onPress={() => setExpanded(open => !open)} />
+    {expanded && <View style={styles.card}>
+    <FormField label={t('settings.url')} value={value} onChangeText={text => { setDraft(text); setError(undefined); }}
       autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" isDisabled={busy || !relay.loaded}
       isInvalid={error === 'relayInvalid'} onSubmitEditing={() => { if (changed) void save(value); }} />
     {error && <Text accessibilityRole="alert" style={styles.error}>{t(`appNotifications.${error}`)}</Text>}
@@ -49,7 +54,8 @@ export default function PushRelayField() {
       <ActionButton primary label={t('appNotifications.relaySave')} loading={busy} disabled={busy || !changed}
         onPress={() => { void save(value); }} />
     </View>
-  </View></Card>;
+  </View>}
+  </Card>;
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({

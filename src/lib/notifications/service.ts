@@ -146,7 +146,20 @@ async function runMealReminderSync(t: Translate): Promise<void> {
   const started = generation;
   const prefs = await loadPreferences();
   if (started !== generation) return;
-  if (!prefs.mealReminder || await getPermission() !== 'granted') {
+  const granted = await getPermission() === 'granted';
+  if (started !== generation) return;
+  // First activation has no saved settings yet. Restore the weekly request even if the meal plan is offline.
+  if (granted && prefs.planningReminder) {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    if (started !== generation) return;
+    if (!scheduled.some(item => item.identifier === PLANNING_REMINDER_ID)) {
+      await applyReminders(prefs, {
+        channel: t('appNotifications.channel'),
+        planningTitle: t('appNotifications.planningTitle'), planningBody: t('appNotifications.planningBody'),
+      });
+    }
+  }
+  if (!prefs.mealReminder || !granted) {
     if (started === generation) await cancelMealReminders();
     return;
   }
