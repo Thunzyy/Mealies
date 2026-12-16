@@ -7,8 +7,8 @@
 <p align="center"><strong>A mobile client for your self-hosted Mealie server</strong></p>
 
 <p align="center">
-  <a href="https://apps.apple.com/app/id6841128239"><img src="assets/readme/app-store-badge.svg" alt="Download on the App Store" height="52" align="middle" /></a>
-  <a href="https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile"><img src="assets/readme/google-play-badge.png" alt="Get it on Google Play" height="77" align="middle" /></a>
+  <a href="https://apps.apple.com/app/id6841128239"><img src="assets/readme/app-store-badge.svg" alt="Download on the App Store" width="120" align="middle" /></a>
+  <a href="https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile"><img src="assets/readme/google-play-badge.png" alt="Get it on Google Play" width="154" align="middle" /></a>
 </p>
 
 <p align="center">
@@ -20,11 +20,11 @@
 
 Plan meals at home, check the shared list at the grocery store and follow a recipe at the stove. **Mealie's** connects directly to [Mealie](https://mealie.io) on Android and iPhone. Your recipes live on your own server, and edits sync through the Mealie API.
 
-[Video](#video) · [Screenshots](#screenshots) · [Get started](#get-started) · [Features](#features) · [Privacy](https://gist.github.com/Thunzyy/462d3cadb989946d8526a821e5f16089)
-
-## Video
+<div align="center">
 
 https://github.com/user-attachments/assets/34c1e407-6db3-475f-8dfd-d8a3fe9121e7
+
+</div>
 
 ## Screenshots
 
