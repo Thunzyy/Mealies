@@ -8,6 +8,7 @@ import { importBatch, UpstreamUnavailableError } from './upstream-import';
 import { catalogueOrigin } from '../../shared/catalogue-contract/origin';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
+import { executorOnline } from './execution';
 import { generationRoutes, getSettings } from './generation';
 import { contributionList, contributionStatus, contributionSummary, indexLegacyToolNames, ProposalError, ToolIndexPendingError, toolRequestKey } from './contributions';
 import { EntryWriteError, saveEntry } from './entries';
@@ -220,6 +221,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (notificationResponse) return notificationResponse;
   const generationResponse = await generationRoutes(request, env.DB, actor, { localExecutor: env.LOCAL_EXECUTOR === '1' });
   if (generationResponse) return generationResponse;
+  if (path === '/api/admin/relay' && request.method === 'GET') {
+    if (actor !== 'admin') throw new RequestError(403, 'Administration requise.');
+    const lastSeen = await env.DB.prepare("SELECT last_seen FROM executors WHERE role='pc'").first<string>('last_seen');
+    return response({ connected: executorOnline('pc', lastSeen, Date.now()), lastSeen });
+  }
   if (path === '/api/admin/session' && request.method === 'GET') return response({ role: actor });
   if (path === '/api/admin/entries' && request.method === 'GET') {
     const { current, published, rows: entries } = await catalogueView(env);

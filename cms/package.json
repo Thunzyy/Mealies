@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
-    "build": "vite build",
+    "build": "vite build && node scripts/package-relay.mjs",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "db:local": "wrangler d1 migrations apply DB --local",
@@ -33,6 +33,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.4",
     "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
     "miniflare": "^5.20261023.2-beta",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

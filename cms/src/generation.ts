@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { entrySchema, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
 import { modelSchema } from './analysis-contract';
 import { imageProviderSchema, providerKey } from './providers';
-import { analysisEngines, apiEngine, apiImageEngine, availableRunners, imageEngines, type Claimant, type Runner } from './execution';
+import { analysisEngines, apiEngine, apiImageEngine, availableRunners, executorOnline, imageEngines, type Claimant, type Runner } from './execution';
 
 const runnerSchema = z.enum(['cms','server','pc']);
 export const analysisProviderSchema = z.enum(['codex','claude','grok','openai','anthropic','gemini']);
@@ -103,6 +103,47 @@ export async function queueImage(db:D1Database, entryId:string, revision:number,
   const result=await db.prepare(sql).bind(...values).run();
   return {id:result.meta.changes?id:null,queued:!!result.meta.changes};
 }
+// Read the entry and its latest request together, including jobs outside the global history window.
+// A failed job still holds the unique pending slot until an administrator explicitly retries it.
+async function entryGeneration(db: D1Database, entryId: string) {
+  const row = await db.prepare(`
+    SELECT e.document,e.revision,g.id,g.status,g.run_state,g.entry_revision,g.created_at,
+           g.started_at,g.completed_at,g.error_code,g.lease_expires_at
+    FROM entries e LEFT JOIN generation_jobs g ON g.entry_id=e.id
+    WHERE e.id=? ORDER BY (g.status='pending') DESC,g.created_at DESC,g.rowid DESC LIMIT 1
+  `).bind(entryId).first<{
+    document:string; revision:number; id:string|null; status:string; run_state:string; entry_revision:number;
+    created_at:string; started_at:string|null; completed_at:string|null; error_code:string|null; lease_expires_at:string|null;
+  }>();
+  if (!row) return null;
+  const entry = entrySchema.parse(JSON.parse(row.document));
+  const current = { entry, revision: row.revision };
+  const completed = row.status === 'completed';
+  if (!row.id || (completed && (row.entry_revision + 1 !== row.revision || entry.status !== 'draft')) ||
+      (row.status === 'cancelled' && row.entry_revision !== row.revision)) return { ...current, job: null };
+
+  const expired = row.run_state === 'running' && !!row.lease_expires_at && Date.parse(row.lease_expires_at) <= Date.now();
+  const phase = row.status !== 'pending' ? row.status : expired ? 'failed' : row.run_state;
+  const job = {
+    id: row.id, phase, since: phase === 'failed' ? row.created_at : row.completed_at ?? row.started_at ?? row.created_at,
+    error: phase === 'failed' ? (expired ? 'relay_disconnected' : row.error_code) : null,
+  };
+  if (phase !== 'queued') return { ...current, job };
+
+  const { settings } = await getSettings(db);
+  const runner = settings.imageRunner;
+  const seen = await db.prepare('SELECT last_seen FROM executors WHERE role=?').bind(runner).first<string>('last_seen');
+  const ahead = await db.prepare(`SELECT count(*) AS n FROM generation_jobs WHERE status='pending'
+    AND ((run_state='running' AND lease_expires_at>?) OR (run_state='queued' AND (created_at,id)<(?,?)))`)
+    .bind(new Date().toISOString(), row.created_at, row.id).first<number>('n');
+  const keyMissing = apiImageEngine(settings.imageProvider) &&
+    !await db.prepare("SELECT 1 FROM provider_keys WHERE provider=? AND length(api_key)>0").bind(settings.imageProvider).first();
+  const blocker = !settings.automaticGeneration ? 'disabled'
+    : keyMissing ? 'missingKey'
+    : !executorOnline(runner, seen, Date.now()) ? 'offline' : null;
+  return { ...current, job: { ...job, position: (ahead ?? 0) + 1, runner, lastSeen: seen, blocker } };
+}
+
 export async function generationRoutes(request: Request, db: D1Database, actor: 'admin' | 'automation', host: { localExecutor: boolean }): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const json = (value: Parameters<typeof JSON.stringify>[0], status = 200) => Response.json(value, { status });
@@ -135,11 +176,17 @@ export async function generationRoutes(request: Request, db: D1Database, actor: 
     }
   }
   if (path === '/api/admin/generations' && request.method === 'GET') {
+    const entryId = new URL(request.url).searchParams.get('entryId');
+    if (entryId !== null) {
+      if (actor !== 'admin') return json({ error: 'Administration requise.' }, 403);
+      const status = await entryGeneration(db, entrySchema.pick({ id: true }).parse({ id: entryId }).id);
+      return status ? json(status) : json({ error: 'Fiche indisponible.' }, 404);
+    }
     const jobs = await db.prepare('SELECT id,entry_id,entry_revision,prompt,status,image_hash,created_at,completed_at,run_state,lease_expires_at,error_code FROM generation_jobs ORDER BY created_at DESC LIMIT 100').all();
     const { settings } = await getSettings(db);
     const relay = await db.prepare('SELECT last_seen FROM executors WHERE role=?').bind(settings.imageRunner).first<{last_seen:string}>();
     const keyMissing = apiImageEngine(settings.imageProvider) && !(await providerKey(db, settings.imageProvider));
-    return json({ jobs: jobs.results.map(row => row.status === 'pending' && row.run_state === 'running' && String(row.lease_expires_at) < new Date().toISOString() ? { ...row, run_state: 'failed', error_code: 'relay_disconnected' } : row), relay: { connected: !!relay && Date.now() - Date.parse(relay.last_seen) < 75000, lastSeen: relay?.last_seen ?? null, enabled: settings.automaticGeneration, provider: settings.imageProvider, model: settings.imageModel, keyMissing } });
+    return json({ jobs: jobs.results.map(row => row.status === 'pending' && row.run_state === 'running' && String(row.lease_expires_at) < new Date().toISOString() ? { ...row, run_state: 'failed', error_code: 'relay_disconnected' } : row), relay: { connected: executorOnline(settings.imageRunner, relay?.last_seen ?? null, Date.now()), lastSeen: relay?.last_seen ?? null, enabled: settings.automaticGeneration, provider: settings.imageProvider, model: settings.imageModel, keyMissing } });
   }
   if (path === '/api/admin/generations/claim' && request.method === 'POST') {
     if (actor !== 'automation') return json({ error: 'Relais requis.' }, 403);
@@ -156,7 +203,13 @@ export async function generationRoutes(request: Request, db: D1Database, actor: 
     const entry = entrySchema.parse(JSON.parse(row.document));
     if (entry.status === 'archived') return json({ error: 'Cette fiche ne peut plus recevoir d’image.' }, 409);
     const queued = await queueImage(db,entry.id,row.revision);
-    return queued.id && !queued.existing ? json({ id:queued.id },201) : json({ error: 'Une demande est déjà en attente pour cette fiche, ou elle a changé. Rechargez-la.' },409);
+    if (queued.id && !queued.existing) return json({ id: queued.id }, 201);
+    // Also cover a concurrent insert that won the unique index after queueImage's first read.
+    const existing = await db.prepare(`SELECT g.id FROM generation_jobs g JOIN entries e ON e.id=g.entry_id
+      WHERE e.id=? AND e.revision=? AND g.entry_revision=e.revision AND g.status='pending'`)
+      .bind(entry.id, row.revision).first<string>('id');
+    return existing ? json({ id: existing, existing: true })
+      : json({ error: 'La fiche a changé. Rechargez-la avant de générer.' }, 409);
   }
   if (path.startsWith('/api/admin/generations/') && request.method === 'PATCH') {
     const id = z.string().uuid().parse(path.split('/').pop());
