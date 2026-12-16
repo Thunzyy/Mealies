@@ -18,7 +18,9 @@
   <a href="https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile" target="_blank" rel="noopener noreferrer">
     <img src="docs/readme/google-play-badge.png" alt="Disponible sur Google Play" height="60" />
   </a>
-  <img src="docs/readme/app-store-coming-soon.svg" alt="App Store — bientôt disponible (en cours de vérification)" width="180" height="60" />
+  <a href="https://apps.apple.com/fr/app/id6841128239">
+    <img src="docs/readme/app-store-badge.svg" alt="Télécharger dans l’App Store" height="60" />
+  </a>
 </p>
 
 <p align="center">
@@ -60,36 +62,78 @@ Mealie est très complet dans le navigateur ; Mealie's se concentre sur ce qu'on
 
 ## En images
 
+### Android
+
 <table>
   <tr>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/01-recettes.png" alt="Accueil de Mealie's : recettes en grille avec filtres rapides" width="220" />
-      <p><strong>Recettes</strong><br />Grille, filtres et favoris</p>
+      <img src="docs/release/play-store/screenshots/01-recettes.png" alt="Pancakes, farfalle et saumon au menu du jour" width="250" />
+      <p><strong>Aujourd’hui</strong><br />Les repas du jour et vos recettes favorites</p>
     </td>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/02-ingredients.png" alt="Fiche recette : onglet Ingrédients illustrés avec portions" width="220" />
-      <p><strong>Ingrédients</strong><br />Illustrés, à cocher, portions ajustables</p>
+      <img src="docs/release/play-store/screenshots/06-recette.png" alt="Saumon au citron avec réglage des portions et accès au mode cuisine" width="250" />
+      <p><strong>Fiche recette</strong><br />Les portions et le temps de préparation</p>
     </td>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/03-cuisine.png" alt="Mode cuisine guidé avec minuteur" width="220" />
-      <p><strong>Cuisine</strong><br />Étapes guidées et minuteur</p>
+      <img src="docs/release/play-store/screenshots/02-ingredients.png" alt="Valeurs nutritionnelles et quantités de pâtes, de tomates et de basilic" width="250" />
+      <p><strong>Ingrédients</strong><br />Les quantités pour une personne</p>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/04-planning.png" alt="Planning de la semaine avec trois repas par jour" width="220" />
-      <p><strong>Planning</strong><br />Sept jours, trois repas et collations</p>
+      <img src="docs/release/play-store/screenshots/03-cuisine.png" alt="Étape 2 sur 4 avec dix minutes de cuisson pour les farfalle" width="250" />
+      <p><strong>En cuisine</strong><br />Une étape à la fois, avec minuteur</p>
     </td>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/05-courses.png" alt="Liste de courses synchronisée avec Mealie" width="220" />
-      <p><strong>Courses</strong><br />Listes partagées avec le serveur</p>
+      <img src="docs/release/play-store/screenshots/04-planning.png" alt="Planning du mercredi avec les plats et leurs apports nutritionnels" width="250" />
+      <p><strong>Planning</strong><br />Les menus de la semaine</p>
     </td>
     <td align="center" valign="top" width="33%">
-      <img src="docs/release/play-store/screenshots/06-recette.png" alt="Fiche recette de Mealie's" width="220" />
-      <p><strong>Fiche recette</strong><br />Temps, portions et action Cuisiner</p>
+      <img src="docs/release/play-store/screenshots/05-courses.png" alt="Liste du marché classée par rayon avec les ajouts de Camille et de Lou" width="250" />
+      <p><strong>Courses</strong><br />Les articles ajoutés par chacun</p>
     </td>
   </tr>
 </table>
+
+<details>
+<summary><strong>Voir les captures sur iPhone</strong></summary>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/01-recettes.png" alt="Pancakes, farfalle et saumon au menu du jour" width="250" />
+      <p><strong>Aujourd’hui</strong></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/06-recette.png" alt="Saumon au citron avec réglage des portions et accès au mode cuisine" width="250" />
+      <p><strong>Fiche recette</strong></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/02-ingredients.png" alt="Valeurs nutritionnelles et quantités de pâtes, de tomates et de basilic" width="250" />
+      <p><strong>Ingrédients</strong></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/03-cuisine.png" alt="Étape 2 sur 4 avec dix minutes de cuisson pour les farfalle" width="250" />
+      <p><strong>En cuisine</strong></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/04-planning.png" alt="Planning du mercredi avec les plats et leurs apports nutritionnels" width="250" />
+      <p><strong>Planning</strong></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/release/app-store/screenshots/6.9/05-courses.png" alt="Liste du marché classée par rayon avec les ajouts de Camille et de Lou" width="250" />
+      <p><strong>Courses</strong></p>
+    </td>
+  </tr>
+</table>
+
+[La bibliothèque de recettes](docs/release/app-store/screenshots/6.9/07-bibliotheque.png) · [Toutes les captures iPhone 6,3 pouces](docs/release/app-store/screenshots/6.3)
+
+</details>
+
+[Crédits des photos de recettes](docs/release/photos.md)
 
 ## Fonctionnalités
 
@@ -118,12 +162,8 @@ Les illustrations sont indicatives : elles ne sont jamais enregistrées sur votr
 
 ## Installer
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile"><img src="https://img.shields.io/badge/Google_Play-installer-414141?style=for-the-badge&logo=googleplay&logoColor=white" alt="Installer Mealie's depuis Google Play" /></a>
-</p>
-
-- **Android** : [Google Play](https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile), avec les mises à jour automatiques.
-- **iPhone / iPad** : la version App Store est en cours de vérification par Apple.
+- **Android** · [Google Play](https://play.google.com/store/apps/details?id=fr.pgnrd.mealiemobile)
+- **iPhone** · [App Store](https://apps.apple.com/fr/app/id6841128239)
 - **Pré-requis** : un serveur [Mealie](https://docs.mealie.io/documentation/getting-started/installation/installation-checklist/) accessible depuis le téléphone. Pour essayer sans serveur, la [démo publique](https://demo.mealie.io) fonctionne avec les identifiants affichés sur sa page de connexion.
 
 ## Se connecter
