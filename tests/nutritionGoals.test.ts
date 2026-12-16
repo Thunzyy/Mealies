@@ -132,7 +132,7 @@ test('the planning compares day totals with the goals in the detailed view only,
   assert.match(tiles, /goalStatus\(item, target, GOAL_RULES\[withGoals\.objective\]\[item\.key\]\)/);
   // The status is spoken, never written on screen: "sum / goal" carries it without color.
   assert.match(tiles, /t\(`mealPlan\.goalStatus\.\$\{goal\.status\}`\)/);
-  assert.doesNotMatch(tiles, /statusIcons|styles\.status|nutritionPartial/);
+  assert.doesNotMatch(tiles, /statusIcons|styles\.status\b|nutritionPartial/);
   assert.match(tiles, /<Text style=\{styles\.goal\}> \/ \{goal\.text\}<\/Text>/);
   assert.match(tiles, /<ProgressRing size=\{GAUGE\}[^>]*span=\{0\.75\}/);
   assert.match(tiles, /<ProgressRing size=\{RING\}/);

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Modal from './AppModal';
 import AppIcon, { type AppIconName } from './AppIcon';
-import { Checkmark } from './norish/Checkmark';
+import { Checkmark } from './controls/Checkmark';
 import { type ThemeColors, useThemedStyles, useTheme, layout, corners, typography } from '../theme';
 
 export interface DropdownOption<K extends string> { key: K; label: string; icon?: AppIconName }

@@ -2,7 +2,7 @@ import { StyleSheet, Text, Pressable, useWindowDimensions, View } from 'react-na
 import { useTranslation } from 'react-i18next';
 import AppIcon, { type AppIconName } from './AppIcon';
 import ActionButton from './ActionButton';
-import { ServingsStepper } from './norish/ServingsStepper';
+import { ServingsStepper } from './controls/ServingsStepper';
 import AppCard from './AppCard';
 import { formatCivilDate } from '../lib/civilDate';
 import { compactDuration } from '../lib/compactDuration';

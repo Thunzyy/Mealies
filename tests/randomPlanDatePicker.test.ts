@@ -29,7 +29,6 @@ function harness(value = '2026-12-31', minDate = '2026-12-30') {
   vm.runInNewContext(source, { exports, Date, require: (id: string) => { assert.ok(dependencies.has(id), id); return dependencies.get(id); } });
   const nodes = (child: Child): Element[] => {
     if (Array.isArray(child)) return child.flatMap(nodes);
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- JSX also contains primitive children.
     return child && typeof child === 'object' ? [child, ...nodes(child.props.children), ...nodes(child.props.footer)] : [];
   };
   const render = () => exports.default!({ value, minDate, onChange: date => chosen.push(date), onClose: () => { closed++; } });

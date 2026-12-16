@@ -5,7 +5,7 @@ import { Label } from 'heroui-native/label';
 import { TextField } from 'heroui-native/text-field';
 import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 import { useInSheet } from './sheetContext';
-import { createSheetFieldStyles } from './norish/sheetField';
+import { createSheetFieldStyles } from './controls/sheetField';
 import { fieldSurface, useTheme, type ThemeColors, useThemedStyles, typography } from '../theme';
 
 type Props = ComponentProps<typeof Input> & {

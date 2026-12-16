@@ -19,7 +19,8 @@ export type PlanPortions = Readonly<PortionRecord>;
 /** Planning dates older than this are forgotten: they no longer change any total shown. */
 const KEEP_DAYS = 60;
 
-export const planPortionsKey = (serverUrl: string, userId: string) => accountStorageKey('mealie_go.plan_portions.v1', serverUrl, userId);
+export const PLAN_PORTIONS_PREFIX = 'mealie_go.plan_portions.v1';
+export const planPortionsKey = (serverUrl: string, userId: string) => accountStorageKey(PLAN_PORTIONS_PREFIX, serverUrl, userId);
 
 const storedSchema = z.object({ portions: z.literal(2), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 

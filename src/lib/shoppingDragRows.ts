@@ -1,4 +1,4 @@
-import type { DragRow, Drop } from '../components/norish/dragList/resolveDrop';
+import type { DragRow, Drop } from '../components/controls/dragList/resolveDrop';
 import type { ShoppingListItem } from '../types';
 import type { ShoppingModeGroup } from './shoppingMode';
 

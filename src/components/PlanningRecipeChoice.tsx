@@ -1,7 +1,7 @@
 import PlanningRecipeThumbnail from './PlanningRecipeThumbnail';
-import { CardRow } from './norish/Card';
-import { IconCircle } from './norish/IconButton';
-import { HighlightedText } from './norish/HighlightedText';
+import { CardRow } from './controls/Card';
+import { IconCircle } from './controls/IconButton';
+import { HighlightedText } from './controls/HighlightedText';
 import { useAuth } from '../context/AuthContext';
 import { formatTimeText } from '../lib/timeEstimate';
 import { compactDuration } from '../lib/compactDuration';

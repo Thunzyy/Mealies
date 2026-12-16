@@ -8,7 +8,7 @@ import { blankRule, cookbookFields, mealRuleFields, fieldLabels, isDateField, op
 import { corners, layout, spacing, typography, useTheme, useThemedStyles, type ThemeColors } from '../theme';
 import ActionButton from './ActionButton';
 import CloseButton from './CloseButton';
-import { Tick } from './norish/Checkmark';
+import { Tick } from './controls/Checkmark';
 import AppModal from './AppModal';
 import DropdownMenu, { type DropdownOption } from './DropdownMenu';
 import FormField from './FormField';

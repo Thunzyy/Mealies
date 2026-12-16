@@ -3,8 +3,8 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useThemedStyles } from '../../theme';
 import AppSheet from '../AppSheet';
-import { Card, CardRow } from '../norish/Card';
-import type { HeaderConfirm } from '../norish/ModalHeader';
+import { Card, CardRow } from '../controls/Card';
+import type { HeaderConfirm } from '../controls/ModalHeader';
 import { householdStyles } from './HouseholdControls';
 import SettingsRow from './SettingsRow';
 

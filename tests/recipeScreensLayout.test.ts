@@ -42,7 +42,7 @@ test('shopping, portions, quantity and assignment are sheets with a header actio
   for (const source of [shopping, portions, quantity, assignment]) assert.doesNotMatch(source, /footer=|FormDialog/);
 });
 
-test('Add recipe is a native sheet as tall as its choices (as in Norish)', () => {
+test('Add recipe is a native sheet as tall as its choices', () => {
   const navigator = read('src/navigation/RootNavigator.tsx');
   assert.match(navigator, /<RecipesStack\.Screen name="AddRecipe" component=\{AddRecipeScreen\} options=\{sheetOptions\(colors\)\} \/>/);
   assert.doesNotMatch(navigator, /name="AddRecipe"[\s\S]{0,80}presentation: 'modal'/);

@@ -81,7 +81,6 @@ export default function IngredientParseReviewModal({ visible, ingredientLines, o
         setPhase('error');
       });
     return () => { active = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   if (!visible) return null;

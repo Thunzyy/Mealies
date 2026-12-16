@@ -13,9 +13,9 @@ const source = ts.transpileModule(readFileSync('src/components/PlanningDayMeals.
 export function planningDayMealsRenderer<Props, Node>(dependencies: Map<string, unknown>): (props: Props) => Node {
   const exports = {};
   vm.runInNewContext(source, { exports, require: (id: string) => {
-    // Norish's pill and pick mark render as plain elements: the harnesses read the pill's label, onPress and disabled props.
+    // The pill and pick mark render as plain elements: the harnesses read the pill's label, onPress and disabled props.
     const dependency = dependencies.get(id) ?? dependencies.get(id.replace(/^\.\//, '../components/'))
-      ?? (id === './norish/PillButton' ? { PillButton: 'PillButton' } : id === './norish/Checkmark' ? { Checkmark: 'Checkmark' } : undefined);
+      ?? (id === './controls/PillButton' ? { PillButton: 'PillButton' } : id === './controls/Checkmark' ? { Checkmark: 'Checkmark' } : undefined);
     assert.ok(dependency, `Unexpected day-card dependency: ${id}`);
     return dependency;
   } });

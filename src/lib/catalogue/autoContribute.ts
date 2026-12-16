@@ -33,6 +33,5 @@ export function useAutoContribute(foods: readonly string[], tools: readonly stri
     })();
     return () => { active = false; clearTimeout(pause); };
     // The signature stands for items, whose array identity changes on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin, language, signature]);
 }

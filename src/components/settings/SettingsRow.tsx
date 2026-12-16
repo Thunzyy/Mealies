@@ -1,6 +1,6 @@
 import { Keyboard, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import AppIcon, { type AppIconName } from '../AppIcon';
-import { CardRow } from '../norish/Card';
+import { CardRow } from '../controls/Card';
 import { useTheme, useThemedStyles, type ThemeColors } from '../../theme';
 
 type Props = {

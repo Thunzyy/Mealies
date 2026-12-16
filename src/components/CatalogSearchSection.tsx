@@ -7,11 +7,11 @@ import { layout, typography, useTheme, useThemedStyles, type ThemeColors } from 
 import AppIcon from './AppIcon';
 import CataloguePhoto from './CataloguePhoto';
 import SearchField from './SearchField';
-import { Card, CardRow } from './norish/Card';
-import { Tick } from './norish/Checkmark';
-import { HighlightedText } from './norish/HighlightedText';
-import { PillButton } from './norish/PillButton';
-import { SectionLabel } from './norish/SectionLabel';
+import { Card, CardRow } from './controls/Card';
+import { Tick } from './controls/Checkmark';
+import { HighlightedText } from './controls/HighlightedText';
+import { PillButton } from './controls/PillButton';
+import { SectionLabel } from './controls/SectionLabel';
 
 /** `value` is what the filter stores (a food ID, a tool slug); `photoId` the Mealie ID owning a personal photo. */
 export interface CatalogOption { value: string; name: string; photoId?: string }

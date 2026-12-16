@@ -2,8 +2,8 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import ActionButton from './ActionButton';
 import type { AppIconName } from './AppIcon';
-import { PressableScale } from './norish/PressableScale';
-import { IconButton } from './norish/IconButton';
+import { PressableScale } from './controls/PressableScale';
+import { IconButton } from './controls/IconButton';
 import { corners, layout, useTheme } from '../theme';
 
 interface Props {

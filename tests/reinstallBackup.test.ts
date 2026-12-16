@@ -14,11 +14,11 @@ const memory = () => {
 };
 
 test('a backup slot is stable, keychain-safe and distinct per key', () => {
-  const key = 'mealie_go.nutrition_goals.v1:https%3A%2F%2Fmealie.example:u1';
+  const key = 'sample.nutrition_goals.v1:https%3A%2F%2Fmealie.example:u1';
   assert.equal(backupSlot(key), backupSlot(key));
   assert.match(backupSlot(key), /^[A-Za-z0-9._-]+$/);
   assert.notEqual(backupSlot(key), backupSlot(`${key}2`));
-  assert.notEqual(backupSlot('mealie_go.weight_log.v1:a:u1'), backupSlot('mealie_go.nutrition_goals.v1:a:u1'));
+  assert.notEqual(backupSlot('sample.weight_log.v1:a:u1'), backupSlot('sample.nutrition_goals.v1:a:u1'));
 });
 
 test('a value larger than one keychain item is split and read back whole', async () => {

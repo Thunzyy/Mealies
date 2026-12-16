@@ -9,11 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import ActionButton from '../components/ActionButton';
-import { Card } from '../components/norish/Card';
-import { ModalHeader } from '../components/norish/ModalHeader';
-import { DragScrollView } from '../components/norish/dragList';
-import { ServingsStepper } from '../components/norish/ServingsStepper';
-import { ToggleChip } from '../components/norish/ToggleChip';
+import { Card } from '../components/controls/Card';
+import { ModalHeader } from '../components/controls/ModalHeader';
+import { DragScrollView } from '../components/controls/dragList';
+import { ServingsStepper } from '../components/controls/ServingsStepper';
+import { ToggleChip } from '../components/controls/ToggleChip';
 import { EditorGrip, IngredientEditorRow, OrderedFields } from '../components/EditorRows';
 import { categoryLabel, categoryMealIcon } from '../lib/categoryLabel';
 import { recipeCategoryGroups } from '../lib/recipeCategoryFilter';
@@ -154,7 +154,6 @@ export default function RecipeEditScreen({ navigation, route }: Props) {
     if (autoDrawn.current || !recipe || !generation.loaded) return;
     autoDrawn.current = true;
     if (shouldAutoDraw({ justCreated: route.params.generatePhoto === true, auto: generation.settings.auto, ready: generation.ready, hasImage: Boolean(recipe.image) })) drawDish();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe, generation.loaded]);
   const previewTarget = drawnPhotos.keys().next().value;
   const preview = previewTarget && drawnPhotos.get(previewTarget);
@@ -252,7 +251,6 @@ export default function RecipeEditScreen({ navigation, route }: Props) {
       });
     }
     return () => { active = false; editorMounted.current = false; invalidateOptions(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editScope]);
 
   const tagChoices = [...availableTags, ...selectedTags.filter(tag => !availableTags.some(option => option.slug === tag.slug))];

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { canDropOn, dropAssignee, itemsToDrop, movesSomething, withPendingMoves } from '../src/lib/shoppingDrop';
 import { droppedOnGroup, shoppingDragRows, type ShoppingDragHeading, type ShoppingDragItem } from '../src/lib/shoppingDragRows';
-import { resolveDrop, type DragRow } from '../src/components/norish/dragList/resolveDrop';
+import { resolveDrop, type DragRow } from '../src/components/controls/dragList/resolveDrop';
 import { actorFromUser, isShoppingItemAssignable, type ShoppingActor } from '../src/lib/shoppingCollaboration';
 import type { ShoppingModeGroup } from '../src/lib/shoppingMode';
 import { SHOPPING_COLLABORATION_KEY, readShoppingCollaboration } from '../src/lib/shoppingCollaboration';
@@ -67,10 +67,10 @@ test('a drop writes in the background, one after another, with no spinner', () =
   assert.doesNotMatch(screen, /shopping\.handledBy/, 'The groups already say who picks what');
 });
 
-test('shopping mode lets rows be dragged onto a person through Norish\'s drag list, whose photo sits beside their group', () => {
+test('shopping mode lets rows be dragged onto a person in the drag list with a photo beside their group', () => {
   const screen = readFileSync('src/screens/ShoppingListDetailScreen.tsx', 'utf8');
-  assert.match(screen, /import \{ DragHandle, DragList, DragScrollView, useDragCard, useIsCarried, type Drop \} from '\.\.\/components\/norish\/dragList';/);
-  assert.match(readFileSync('src/components/norish/dragList/DragList.tsx', 'utf8'), /activateAfterLongPress: HOLD_MS/);
+  assert.match(screen, /import \{ DragHandle, DragList, DragScrollView, useDragCard, useIsCarried, type Drop \} from '\.\.\/components\/controls\/dragList';/);
+  assert.match(readFileSync('src/components/controls/dragList/DragList.tsx', 'utf8'), /activateAfterLongPress: HOLD_MS/);
   assert.match(screen, /\{shoppingMode \? <View style=\{styles\.dragList\}>\s*<DragList nested rows=\{dragRows\}/, 'Only shopping mode drags');
   assert.match(screen, /canLift=\{entry => canDragItem\(entry\.item\)\} sectionOf=\{dropSection\}/);
   assert.match(screen, /const canDragItem = \(item: ShoppingListItem\) => shoppingMode && !item\.checked && isShoppingItemAssignable\(item\)/);

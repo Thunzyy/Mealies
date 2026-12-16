@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppSheet from './AppSheet';
-import { SectionLabel } from './norish/SectionLabel';
-import { SheetNote } from './norish/SheetNote';
-import { Stepper, StepperInput } from './norish/Stepper';
+import { SectionLabel } from './controls/SectionLabel';
+import { SheetNote } from './controls/SheetNote';
+import { Stepper, StepperInput } from './controls/Stepper';
 
 interface Props { visible: boolean; servings: number; onClose: () => void; onApply: (count: number) => void }
 

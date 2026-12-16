@@ -9,7 +9,7 @@ import RecipeFooter from '../components/RecipeFooter';
 import PortionDialog from '../components/PortionDialog';
 import RecipeDeclaredNutrition from '../components/RecipeDeclaredNutrition';
 import AppIcon from '../components/AppIcon';
-import { StarRating } from '../components/norish/StarRating';
+import { StarRating } from '../components/controls/StarRating';
 import ActionButton from '../components/ActionButton';
 import AppCard from '../components/AppCard';
 import RecipeIngredients from '../components/RecipeIngredients';
@@ -17,11 +17,11 @@ import RecipeHeaderSummary from '../components/RecipeHeaderSummary';
 import RecipePlanDialog from '../components/RecipePlanDialog';
 import AppModal from '../components/AppModal';
 import AppSheet from '../components/AppSheet';
-import { Card, CardRow } from '../components/norish/Card';
-import { Stepper } from '../components/norish/Stepper';
-import { Tick } from '../components/norish/Checkmark';
-import { IconButton } from '../components/norish/IconButton';
-import { PillButton } from '../components/norish/PillButton';
+import { Card, CardRow } from '../components/controls/Card';
+import { Stepper } from '../components/controls/Stepper';
+import { Tick } from '../components/controls/Checkmark';
+import { IconButton } from '../components/controls/IconButton';
+import { PillButton } from '../components/controls/PillButton';
 import { AppAlert as Alert } from '../lib/appAlert';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -291,7 +291,7 @@ export default function RecipeDetailScreen({ navigation, route }: Props) {
     if (!cookRequested || !recipe) return;
     navigation.setParams({ cook: undefined });
     openCooking();
-  }, [cookRequested, recipe]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cookRequested, recipe]);
   const toggleIngredient = (index: number) => setCheckedIngredients(previous => {
     const next = new Set(previous);
     if (next.has(index)) next.delete(index); else next.add(index);

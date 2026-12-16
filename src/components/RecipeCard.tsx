@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { categoryLabel, categoryMealIcon } from '../lib/categoryLabel';
 import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle, type ViewInstance } from 'react-native';
 import AppCard from './AppCard';
-import { PressTap, PressTapTarget } from './norish/PressTap';
+import { PressTap, PressTapTarget } from './controls/PressTap';
 import AppIcon, { type AppIconName } from './AppIcon';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';

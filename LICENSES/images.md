@@ -2,11 +2,6 @@
 
 The store screenshots use sample recipes, meal plans and shopping lists. The photographs are available under the [Unsplash License](https://unsplash.com/license).
 
-| Language | Android | iPhone |
-| --- | --- | --- |
-| English | [Phone](play-store/screenshots/en-US) | [6.9-inch](app-store/screenshots/en-US/6.9) · [6.3-inch](app-store/screenshots/en-US/6.3) |
-| French (France) | [Phone](play-store/screenshots) | [6.9-inch](app-store/screenshots/6.9) · [6.3-inch](app-store/screenshots/6.3) |
-
 | Recipe | Photographer |
 | --- | --- |
 | Basil Farfalle | [Elena Leya](https://unsplash.com/photos/a-plate-of-pasta-with-tomatoes-and-basil-usCnVPut-98) |
@@ -21,7 +16,7 @@ The store screenshots use sample recipes, meal plans and shopping lists. The pho
 
 ## Ingredients in the store artwork
 
-The ingredients come from the app’s image catalog. Each cutout was reframed, resized and placed around the phone. The original app captures used for the artwork are linked above.
+The ingredients come from the app’s image catalog. Each cutout was reframed, resized and placed around the phone.
 
 - [lemon — Bordercolliez (CC0)](https://commons.wikimedia.org/wiki/File:Lemon_with_white_background.jpg) · [License](https://creativecommons.org/publicdomain/zero/1.0/)
 - [garlic — Paolo Neo (Public domain)](https://commons.wikimedia.org/wiki/File:White_garlic_vegetable.jpg) · [License](https://creativecommons.org/publicdomain/mark/1.0/)
@@ -31,3 +26,7 @@ The ingredients come from the app’s image catalog. Each cutout was reframed, r
 - [strawberry — Ivar Leidus (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg) · [License](https://creativecommons.org/licenses/by-sa/4.0)
 - [pasta — David Adam Kess (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:(Pasta)_by_David_Adam_Kess_(pic.2).jpg) · [License](https://creativecommons.org/licenses/by-sa/4.0)
 - [basil — Photo by David J. Stang (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Ocimum_basilicum_8zz.jpg) · [License](https://creativecommons.org/licenses/by-sa/4.0)
+
+## App icon
+
+The apron artwork was created with OpenAI ImageGen. The utensils are adapted from the [silverware-fork-knife](https://pictogrammers.com/library/mdi/icon/silverware-fork-knife/) icon by Pictogrammers, copyright Pictogrammers, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The fork and knife were separated and straightened.

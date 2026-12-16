@@ -7,7 +7,7 @@ import type { ShoppingRequestScope } from '../../lib/mealieApi';
 import type { UserProfile } from '../../types';
 import { useThemedStyles } from '../../theme';
 import FormDialog from '../FormDialog';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 import SettingsRow from './SettingsRow';
 import { settingsSurfaces } from './settingsAppearance';
 import ActionButton from '../ActionButton';

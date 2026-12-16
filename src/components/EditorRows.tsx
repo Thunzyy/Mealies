@@ -1,7 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { DragList, DragPressable } from './norish/dragList';
+import { DragList, DragPressable } from './controls/dragList';
 import { AppAlert } from '../lib/appAlert';
 import { type IngredientDraft } from '../lib/recipeEditDraft';
 import { ingredientFields } from '../lib/ingredientEditing';

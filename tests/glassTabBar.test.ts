@@ -18,7 +18,7 @@ test('the floating bar stays opaque and ticks when the tab changes', () => {
   const bar = read('src/components/GlassTabBar.tsx');
   assert.match(bar, /expo-glass-tabs by David Mokos \(MIT/);
   assert.match(bar, /backgroundColor: colors\.tabBar/);
-  for (const component of ['GlassTabBar', 'CloseButton', 'ActionButton', 'norish/PillButton', 'norish/IconButton', 'settings/AppearanceSettings']) {
+  for (const component of ['GlassTabBar', 'CloseButton', 'ActionButton', 'controls/PillButton', 'controls/IconButton', 'settings/AppearanceSettings']) {
     assert.doesNotMatch(read('src/components/' + component + '.tsx'), /GlassView|ButtonGlass|Liquid Glass|expo-glass-effect/, component);
   }
   assert.match(bar, /Gesture\.Race\(pan, tap\)/);

@@ -134,7 +134,7 @@ test('a tapped meal hour edits that meal alone; a tapped day name edits all its 
   assert.match(screen, /onEditHours=\{meal => setShowHours\(\{ day: weekdayOfDate\(date\), meal \}\)\}/);
   assert.match(screen, /onTitlePress=\{\(\) => setShowHours\(\{ day: weekdayOfDate\(date\) \}\)\} titleActionLabel=\{t\('mealPlan\.editDayHours', \{ day: fullDate \}\)\}/);
   assert.match(screen, /meal=\{showHours\.meal\}/);
-  const card = readFileSync('src/components/norish/DayCard.tsx', 'utf8');
+  const card = readFileSync('src/components/controls/DayCard.tsx', 'utf8');
   assert.match(readFileSync('src/components/PlanningDayCard.tsx', 'utf8'), /onTitlePress=\{onTitlePress\} titleActionLabel=\{titleActionLabel\}/);
   assert.match(card, /onPress \? <TouchableOpacity accessibilityRole="button"/);
   assert.match(card, /pressable: \{ minHeight: layout\.touchTarget/);
@@ -198,8 +198,8 @@ test('Settings opens the meal times page; the day name stays on the left', () =>
   const page = readFileSync('src/components/settings/MealHoursSettings.tsx', 'utf8');
   assert.match(page, /useMealHours\(\)/);
   assert.match(page, /<MealHoursDialog hours=\{hours\}/);
-  // Norish's day title: name and date on one baseline row, the pressable one centred in its touch target.
-  const card = readFileSync('src/components/norish/DayCard.tsx', 'utf8');
+  // Day title with name and date on one baseline row, the pressable one centred in its touch target.
+  const card = readFileSync('src/components/controls/DayCard.tsx', 'utf8');
   assert.match(card, /titleRow: \{[^}]*alignItems: 'baseline'/);
   assert.match(card, /pressable: \{ minHeight: layout\.touchTarget, alignItems: 'center' \}/);
 });

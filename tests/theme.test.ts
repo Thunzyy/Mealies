@@ -92,10 +92,10 @@ test('appearance roles inherit by default and tolerate corrupt stored options in
   }
   const options = parseAppearanceOptions('{"darkAccent":"plum","accentIcon":"neutral","accentText":"tomato","outline":"bad","glass":false}');
   assert.deepEqual(options, { darkAccent: 'plum', accentIcon: 'neutral', accentText: 'tomato', outline: null });
-  for (const theme of ['light', 'dark'] as const) {
-    const base = appearancePalette(theme, 'olive', 'norish', defaults);
-    assert.deepEqual(base, theme === 'dark' ? darkPalette('norish') : lightPalette('olive'));
-    const colors = appearancePalette(theme, 'olive', 'norish', options);
+  for (const theme of ['light', 'dark'] as const) for (const backdrop of BACKDROP_PRESETS) {
+    const base = appearancePalette(theme, 'olive', backdrop, defaults);
+    assert.deepEqual(base, theme === 'dark' ? darkPalette(backdrop) : lightPalette('olive'));
+    const colors = appearancePalette(theme, 'olive', backdrop, options);
     assert.equal(colors.background, base.background);
     assert.equal(colors.primary, theme === 'light' ? base.primary : '#EEAFD6');
     assert.equal(colors.outline, colors.primary);

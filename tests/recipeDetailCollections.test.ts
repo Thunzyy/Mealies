@@ -69,7 +69,6 @@ function harness(savedDefault: string | null = null, platform: 'android' | 'ios'
     useState<T>(initial: T | (() => T)) {
       const index = cursor++;
       if (!(index in slots)) {
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         if (typeof initial === 'function') {
           // SAFETY: React invokes a functional initializer without arguments.
           const initialize = initial as () => T;
@@ -79,7 +78,6 @@ function harness(savedDefault: string | null = null, platform: 'android' | 'ios'
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
         if (!mounted) writesAfterUnmount++;
         // SAFETY: a functional state updater accepts the previous slot value.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         const value = typeof next === 'function' ? (next as (previous: T) => T)(slot<T>(index)) : next;
         if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
       }] as const;
@@ -139,10 +137,10 @@ function harness(savedDefault: string | null = null, platform: 'android' | 'ios'
     '../lib/categoryLabel': {},
     '../lib/ingredientPresentation': { ingredientPresentation },
     '../components/CataloguePhoto': { __esModule: true, default: 'CataloguePhoto' },
-    '../components/norish/Card': { Card: 'Card', CardRow: 'CardRow' }, '../components/norish/Checkmark': { Tick: 'Tick' },
-    '../components/norish/IconButton': { IconButton: 'IconButton' }, '../components/norish/PillButton': { PillButton: 'PillButton' },
-    '../components/norish/Stepper': { Stepper: 'Stepper' },
-    '../components/norish/StarRating': { StarRating: 'StarRating' },
+    '../components/controls/Card': { Card: 'Card', CardRow: 'CardRow' }, '../components/controls/Checkmark': { Tick: 'Tick' },
+    '../components/controls/IconButton': { IconButton: 'IconButton' }, '../components/controls/PillButton': { PillButton: 'PillButton' },
+    '../components/controls/Stepper': { Stepper: 'Stepper' },
+    '../components/controls/StarRating': { StarRating: 'StarRating' },
     '../lib/countdown': {},
     '../lib/compactDuration': { compactDuration },
     '../lib/timeEstimate': { displayCookTime: () => '', formatTimeText: () => '', estimatePrepMinutes: () => null, estimateCookMinutes: () => null },

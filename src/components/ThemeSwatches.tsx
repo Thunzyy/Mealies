@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import AppIcon from './AppIcon';
-import { CardRow } from './norish/Card';
+import { CardRow } from './controls/Card';
 import { type ThemeColors, useTheme, useThemedStyles, layout, spacing } from '../theme';
 
 interface Swatch<T extends string> { id: T; name: string; color: string }

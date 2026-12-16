@@ -1,6 +1,6 @@
 # Mealie catalogue CMS
 
-A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate, an administrator reviews the generated images and saves them, which publishes them, and the app downloads the published catalogue. See [docs/catalogue.md](../docs/catalogue.md) for the full flow.
+A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate, an administrator reviews the generated images and saves them, which publishes them, and the app downloads the published catalogue.
 
 You can run your own instance instead of using the public bank. The app and the CMS share only the contract in [`shared/catalogue-contract/`](../shared/catalogue-contract/); the CMS must not import from `src/` (enforced by `tests/codeBoundaries.test.ts` at the repository root).
 

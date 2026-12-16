@@ -10,7 +10,7 @@ import AppSheet from '../AppSheet';
 import DelayedSpinner from '../DelayedSpinner';
 import FormDialog from '../FormDialog';
 import FormField from '../FormField';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 import { ApiCredentialRow, ApiCredentialSheet } from './ApiCredential';
 import { householdStyles } from './HouseholdControls';
 import SettingsRow from './SettingsRow';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
-import { SwitchTrack } from '../norish/Switch';
+import { SwitchTrack } from '../controls/Switch';
 import { useTranslation } from 'react-i18next';
 import type { ShoppingRequestScope } from '../../lib/mealieApi';
 import DelayedSpinner from '../DelayedSpinner';
@@ -8,7 +8,7 @@ import { readSessionCache, sessionCacheKey, writeSessionCache } from '../../lib/
 import { layout, spacing, typography, useThemedStyles, type ThemeColors } from '../../theme';
 import ActionButton from '../ActionButton';
 import SettingsRow from './SettingsRow';
-import { Card, CardRow } from '../norish/Card';
+import { Card, CardRow } from '../controls/Card';
 import DropdownMenu, { type DropdownOption } from '../DropdownMenu';
 
 export const householdStyles = (colors: ThemeColors) => StyleSheet.create({

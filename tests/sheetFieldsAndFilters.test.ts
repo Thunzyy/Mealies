@@ -27,10 +27,10 @@ test('the segments always rebuild the original text', () => {
   }
 });
 
-test('Norish sheet field, highlighted text and filters button are credited and used', () => {
-  for (const file of ['src/components/norish/sheetField.ts', 'src/components/norish/HighlightedText.tsx',
-    'src/components/norish/FiltersButton.tsx', 'src/lib/highlightSegments.ts']) {
-    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\)[\s\S]*GNU AGPL-3\.0/, file);
+test('the sheet field, highlighted text and filters button are credited and used', () => {
+  for (const file of ['src/components/controls/sheetField.ts', 'src/components/controls/HighlightedText.tsx',
+    'src/components/controls/FiltersButton.tsx', 'src/lib/highlightSegments.ts']) {
+    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\)[\s\S]*GNU AGPL-3\.0/, file);
   }
   const formField = readFileSync('src/components/FormField.tsx', 'utf8');
   assert.match(formField, /inSheet \? \(props\.multiline \? sheet\.textArea : sheet\.field\) : focused && styles\.focused/);

@@ -3,7 +3,7 @@ import { Animated, BackHandler, Keyboard, Platform, ScrollView, StyleSheet, View
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ModalHeader, type HeaderAction, type HeaderConfirm } from './norish/ModalHeader';
+import { ModalHeader, type HeaderAction, type HeaderConfirm } from './controls/ModalHeader';
 import { AlertHostDepth, AppAlertSurface, useAppAlertSnapshot } from './AppAlertProvider';
 import { alertController } from '../lib/appAlert';
 import { sheetPortal } from '../lib/sheetPortal';
@@ -77,7 +77,6 @@ export default function AppSheet({ visible, title, subtitle, onClose, onBack, ac
       closeSheetRoute(id);
     };
     // The detents are chosen when the sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, id]);
   return null;
 }

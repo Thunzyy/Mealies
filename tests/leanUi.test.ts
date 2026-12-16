@@ -52,7 +52,7 @@ test('locales carry no disclaimer, storage narration or implementation detail', 
 test('only the shared completion mark draws a check glyph', () => {
   const glyphs = sources('src').filter(file => !file.endsWith('AppIcon.tsx'))
     .filter(file => /name="check"|icon="check"|\b(name|icon)=\{[^}]*'check'[^}]*\}/.test(readFileSync(file, 'utf8')));
-  assert.deepEqual(glyphs, [join('src', 'components', 'norish', 'Checkmark.tsx')]);
+  assert.deepEqual(glyphs, [join('src', 'components', 'controls', 'Checkmark.tsx')]);
   const ingredients = readFileSync('src/components/RecipeIngredients.tsx', 'utf8');
   assert.match(ingredients, /<Tick selected=\{checked\} completion \/>/);
   const shopping = readFileSync('src/screens/ShoppingListDetailScreen.tsx', 'utf8');

@@ -415,10 +415,10 @@ test('an account switch after successful recipe creation refuses metadata PUT an
 
 test('invalid saved account data is rejected before legacy credentials are migrated', async () => {
   const h = harness();
-  h.storage.set('mealie_go.saved_accounts', '[{"password":123}]');
+  h.storage.set(h.mealie.SAVED_ACCOUNTS_KEY, '[{"password":123}]');
   await assert.rejects(h.mealie.getSavedAccounts(), /format inattendu/);
-  assert.equal(h.secure.has('mealie_go.saved_accounts'), false);
-  assert.equal(h.storage.has('mealie_go.saved_accounts'), true, 'Invalid source is preserved for recovery');
+  assert.equal(h.secure.has(h.mealie.SAVED_ACCOUNTS_KEY), false);
+  assert.equal(h.storage.has(h.mealie.SAVED_ACCOUNTS_KEY), true, 'Invalid source is preserved for recovery');
   h.secure.set('proxy', '[{"name":"X-Access","value":false}]');
   await assert.rejects(h.mealie.getProxyHeaders(), /format inattendu/);
 });

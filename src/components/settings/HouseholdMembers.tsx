@@ -10,7 +10,7 @@ import { useThemedStyles } from '../../theme';
 import type { UserProfile } from '../../types';
 import ActionButton from '../ActionButton';
 import MemberPermissions from './MemberPermissions';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 import MemberAvatar from '../MemberAvatar';
 import MemberProfileDialog from '../MemberProfileDialog';
 import FormDialog from '../FormDialog';

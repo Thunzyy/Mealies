@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SwitchTrack } from '../components/norish/Switch';
+import { SwitchTrack } from '../components/controls/Switch';
 import { SheetLayout, SheetSurface } from '../components/AppSheet';
 import FormField from '../components/FormField';
-import { Card, CardRow } from '../components/norish/Card';
-import { SheetNote } from '../components/norish/SheetNote';
+import { Card, CardRow } from '../components/controls/Card';
+import { SheetNote } from '../components/controls/SheetNote';
 import { AppAlert as Alert } from '../lib/appAlert';
 import { CommonActions, useFocusEffect, useRoute } from '@react-navigation/native';
 import { routesAfterCreate } from '../lib/newRecipeRoutes';

@@ -9,10 +9,10 @@ import { api } from '../lib/mealieApi';
 import { accountEdited, memberDisplayName, recentShoppingAdditions, validateMemberAccount,
   type MemberAccountInput, type MemberSummary, type ShoppingAddition } from '../lib/memberProfile';
 import { adminMember, canEditMember, permissionsChanged, type HouseholdMember, type PermissionEdit } from '../lib/settings/householdModels';
-import { SectionLabel } from './norish/SectionLabel';
+import { SectionLabel } from './controls/SectionLabel';
 import { PermissionSwitches, togglePermission, useProfilePermissions } from './settings/useProfilePermissions';
 import MemberPermissions from './settings/MemberPermissions';
-import { Card } from './norish/Card';
+import { Card } from './controls/Card';
 import { MemberAccountError, saveMemberAccount } from '../lib/settings/memberAccount';
 import { corners, groupedRow, layout, spacing, typography, useTheme, useThemedStyles, type ThemeColors } from '../theme';
 import type { RecipeSummary } from '../types';

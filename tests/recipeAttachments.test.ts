@@ -18,7 +18,6 @@ test('recipe attachments open the sheet, preview images and return to the list',
     type: string;
     props: { visible?: boolean; children?: Node | Node[]; source?: { uri: string }; onPress?: () => void; onClose?: () => void };
   }
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- JSX dispatches local function components and host tags.
   const jsx = (type: string | ((props: Node['props']) => Node), props: Node['props']) => typeof type === 'function' ? type(props) : { type, props };
   const modules = new Map(Object.entries({
     react: { useState },

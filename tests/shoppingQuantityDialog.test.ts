@@ -37,7 +37,6 @@ function harness(quantity: number | undefined = 2) {
       if (!(index in state)) state[index] = initial;
       return [slot<T>(index), (next: T | ((value: T) => T)) => {
         // SAFETY: a function argument is the stepper's updater, called with the slot's current value.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         state[index] = typeof next === 'function' ? (next as (value: T) => T)(slot<T>(index)) : next;
       }];
     },
@@ -64,9 +63,9 @@ function harness(quantity: number | undefined = 2) {
     '../lib/shoppingCollaboration': { ShoppingCollaborationError },
     '../lib/appAlert': { AppAlert: { alert: (...args: string[]) => { notices.push(args); } } },
     ...Object.fromEntries(['AppSheet', 'ActionButton'].map(name => [`./${name}`, { __esModule: true, default: name }])),
-    './norish/SectionLabel': { SectionLabel: 'SectionLabel' },
-    './norish/SheetNote': { SheetNote: 'SheetNote' },
-    './norish/Stepper': { Stepper: 'Stepper', StepperInput: 'StepperInput' },
+    './controls/SectionLabel': { SectionLabel: 'SectionLabel' },
+    './controls/SheetNote': { SheetNote: 'SheetNote' },
+    './controls/Stepper': { Stepper: 'Stepper', StepperInput: 'StepperInput' },
   }));
   const exports: DialogModule = {};
   vm.runInNewContext(source, { exports, Error,
@@ -82,7 +81,6 @@ function harness(quantity: number | undefined = 2) {
   const nodes = (child: Child): Element[] => {
     if (Array.isArray(child)) return child.flatMap(nodes);
     // The sheet's header confirm is a plain object: it shows here as a `confirm` element.
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- JSX children can be primitive values.
     return child && typeof child === 'object' ? [child, ...nodes(child.props.children), ...nodes(child.props.actions),
       ...(child.props.confirm ? [{ type: 'confirm', props: child.props.confirm }] : [])] : [];
   };

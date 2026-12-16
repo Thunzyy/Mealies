@@ -97,7 +97,6 @@ function harness() {
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
         if (unmounted) updatesAfterUnmount++;
         // React state dispatch accepts either a value or an updater function.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         slots[index] = typeof next === 'function' ? next(slot<T>(index)) : next;
       }] as const;
     },

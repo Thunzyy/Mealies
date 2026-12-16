@@ -9,8 +9,8 @@ import { catalogFields, itemName, seedLocales, standardUnits, type CatalogColumn
 import { bulkCatalogItems, listCatalog, mergeCatalog, catalogRecipes, saveCatalog, seedCatalog, ToolNameConflictError, ToolPhotoSaveError, ToolPhotoShareError, type ToolSubmission } from '../../lib/settings/dataCatalogApi';
 import { useThemedStyles } from '../../theme';
 import { categoryLabel, categoryMealIcon } from '../../lib/categoryLabel';
-import { Card, CardRow } from '../norish/Card';
-import { Tick } from '../norish/Checkmark';
+import { Card, CardRow } from '../controls/Card';
+import { Tick } from '../controls/Checkmark';
 import SearchField from '../SearchField';
 import AppIcon from '../AppIcon';
 import ActionButton from '../ActionButton';

@@ -19,7 +19,7 @@ import { useTabBarScroll } from '../navigation/tabBarMinimize';
 import ScreenHeading from '../components/ScreenHeading';
 import ActionButton from '../components/ActionButton';
 import AppCard from '../components/AppCard';
-import { EmptyCard } from '../components/norish/EmptyCard';
+import { EmptyCard } from '../components/controls/EmptyCard';
 import { type ThemeColors, useThemedStyles, useTheme, corners, layout, spacing, typography } from '../theme';
 import type { MainTabParams, ShoppingStackParams } from '../navigation/RootNavigator';
 import type { ShoppingList } from '../types';

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import ActionButton from './ActionButton';
 import PageEntrance from './PageEntrance';
-import { ModalHeader, type HeaderConfirm } from './norish/ModalHeader';
+import { ModalHeader, type HeaderConfirm } from './controls/ModalHeader';
 import CloseButton from './CloseButton';
 import SafeKeyboardAvoidingView from './SafeKeyboardAvoidingView';
 import { AlertHostDepth, AppAlertSurface, useAppAlertSnapshot } from './AppAlertProvider';

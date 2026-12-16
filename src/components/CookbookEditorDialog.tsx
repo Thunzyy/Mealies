@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { Switch } from './norish/Switch';
+import { Switch } from './controls/Switch';
 import { useTranslation } from 'react-i18next';
 import { AppAlert as Alert } from '../lib/appAlert';
 import { compileRules, readRules } from '../lib/cookbookRules';
 import { spacing, typography, useTheme, useThemedStyles, type ThemeColors } from '../theme';
 import type { Cookbook, CookbookInput } from '../types';
-import { Card } from './norish/Card';
+import { Card } from './controls/Card';
 import CookbookRuleEditor from './CookbookRuleEditor';
 import FormDialog from './FormDialog';
 

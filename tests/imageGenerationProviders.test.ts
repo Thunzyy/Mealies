@@ -12,7 +12,7 @@ const JPEG = '/9j/' + 'A'.repeat(40);
 const PNG = 'iVBORw0KGgo' + 'A'.repeat(40);
 const failed = (code: ImageGenerationFailure) => (error: Error) => error instanceof ImageGenerationError && error.code === code;
 
-test('the image providers are the ones Norish offers for pictures, each with what it needs', () => {
+test('each image provider declares the settings it needs', () => {
   assert.deepEqual([...IMAGE_PROVIDERS], ['openai', 'azure', 'google', 'ollama', 'lm-studio', 'generic-openai']);
   assert.deepEqual(providerNeeds.openai, { endpoint: false, key: 'required' });
   assert.deepEqual(providerNeeds.azure, { endpoint: true, key: 'required' });

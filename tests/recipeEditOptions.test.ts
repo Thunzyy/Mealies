@@ -63,7 +63,6 @@ function harness(withSelections = true, translate = (key: string) => key, initia
     return [slot<T>(index), (next: T | ((previous: T) => T)) => {
       if (!mounted) writesAfterUnmount++;
       // SAFETY: functional React updaters receive the previous state value.
-      // eslint-disable-next-line anti-slop/no-runtime-typeof
       const value = typeof next === 'function' ? (next as (previous: T) => T)(slot<T>(index)) : next;
       if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
     }] as const;

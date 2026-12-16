@@ -51,10 +51,8 @@ function harness() {
     useState<T extends State>(initial: T | (() => T)) {
       const index = cursor++;
       // React's public state contract accepts lazy initializers and updaters.
-      // eslint-disable-next-line anti-slop/no-runtime-typeof
       if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         const value = typeof next === 'function' ? next(slot<T>(index)) : next;
         if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
       }] as const;

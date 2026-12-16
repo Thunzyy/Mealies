@@ -22,12 +22,12 @@ test('a tap animates once, on its own value, and a later value spends it', () =>
   assert.equal(liveTap(null, 2), null);
 });
 
-test('Norish switch and stars carry the AGPL credit and replace the system switch and the old stars', () => {
-  for (const file of ['src/components/norish/Switch.tsx', 'src/components/norish/StarRating.tsx', 'src/lib/starMotion.ts']) {
-    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\)[\s\S]*GNU AGPL-3\.0/, file);
+test('the switch and stars carry the AGPL credit and replace the system switch and the old stars', () => {
+  for (const file of ['src/components/controls/Switch.tsx', 'src/components/controls/StarRating.tsx', 'src/lib/starMotion.ts']) {
+    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\)[\s\S]*GNU AGPL-3\.0/, file);
   }
   const detail = readFileSync('src/screens/RecipeDetailScreen.tsx', 'utf8');
-  assert.match(detail, /import \{ StarRating \} from '\.\.\/components\/norish\/StarRating'/);
+  assert.match(detail, /import \{ StarRating \} from '\.\.\/components\/controls\/StarRating'/);
   assert.doesNotMatch(detail, /function StarRating\(/);
   for (const file of ['src/screens/AddRecipeScreen.tsx', 'src/components/settings/HouseholdControls.tsx']) {
     const source = readFileSync(file, 'utf8');

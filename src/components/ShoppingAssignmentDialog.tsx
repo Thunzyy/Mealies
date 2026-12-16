@@ -14,8 +14,8 @@ import AppSheet from './AppSheet';
 import MemberAvatar from './MemberAvatar';
 import ShoppingItemPhoto from './ShoppingItemPhoto';
 import SearchField from './SearchField';
-import { Card, CardRow } from './norish/Card';
-import { SheetNote } from './norish/SheetNote';
+import { Card, CardRow } from './controls/Card';
+import { SheetNote } from './controls/SheetNote';
 
 interface Props {
   items: ShoppingListItem[];

@@ -25,7 +25,7 @@ const SERVER_URL_KEY = 'mealie_go.server_url';
 const TOKEN_KEY = 'mealie_go.auth_token';
 const TOKEN_KIND_KEY = 'mealie_go.auth_token_kind';
 export type AuthTokenKind = 'session' | 'api-token';
-const SAVED_ACCOUNTS_KEY = 'mealie_go.saved_accounts';
+export const SAVED_ACCOUNTS_KEY = 'mealie_go.saved_accounts';
 const SAVED_PROXY_HEADERS_KEY = 'mealie_go.saved_proxy_headers';
 
 export interface SavedAccount {

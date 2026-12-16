@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AppSheet from './AppSheet';
-import { ToggleChip } from './norish/ToggleChip';
-import { Card } from './norish/Card';
+import { ToggleChip } from './controls/ToggleChip';
+import { Card } from './controls/Card';
 import ActionButton from './ActionButton';
 import AppCard from './AppCard';
 import SearchField from './SearchField';
@@ -203,7 +203,6 @@ export default function RandomWeekDialog({ weekStart, entries, onClose, onSaved 
       nutritionTried.current.add(`${recipe.id}@${recipe.updatedAt ?? ''}`);
     }))).then(() => { if (active.current) setNutritionReady(count => count + 1); });
     // shownRecipes follows unreadKey.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unreadKey]);
 
   // The day's planned and proposed dishes against the goals, drawn like the planning day; "≥" when one is unknown.

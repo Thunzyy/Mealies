@@ -17,7 +17,7 @@ import type { MainTabParams } from '../navigation/RootNavigator';
 import type { UserProfile } from '../types';
 import { layout, spacing, typography, useThemedStyles, type ThemeColors } from '../theme';
 import ActionButton from './ActionButton';
-import { Card } from './norish/Card';
+import { Card } from './controls/Card';
 import SettingsRow from './settings/SettingsRow';
 import AppIcon, { type AppIconName } from './AppIcon';
 import ProfileDialog, { type ProfilePanel } from './ProfileDialog';

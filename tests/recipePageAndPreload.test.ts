@@ -32,7 +32,7 @@ test('planning day chips keep the screen margin; the sheet header stays above a 
 });
 
 test('empty states, such as What can I make without a match, show a bare icon without a tile', () => {
-  const empty = read('src/components/norish/EmptyCard.tsx');
+  const empty = read('src/components/controls/EmptyCard.tsx');
   assert.match(empty, /<AppIcon name=\{icon\} size=\{44\} color=\{colors\.textSecondary\} \/>/, 'a page empty state draws its icon bare');
   const style = empty.slice(empty.indexOf('  icon: {'), empty.indexOf('\n', empty.indexOf('  icon: {')));
   assert.ok(style.length > 0);

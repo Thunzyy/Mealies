@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as headerActions from '../src/lib/headerActions';
 import * as rollingSlots from '../src/lib/rollingSlots';
-import { ACCENT_PILL_HEIGHT, CHIP_GAP, CHIP_HEIGHT, MIN_TOUCH, PILL_HEIGHT, verticalHitSlop } from '../src/components/norish/touchArea';
+import { ACCENT_PILL_HEIGHT, CHIP_GAP, CHIP_HEIGHT, MIN_TOUCH, PILL_HEIGHT, verticalHitSlop } from '../src/components/controls/touchArea';
 
 type Child = Element | string | number | boolean | null | undefined | Child[];
 interface Props {
@@ -33,7 +33,6 @@ function load<T extends object>(file: string, dependencies: Map<string, unknown>
 
 const nodes = (child: Child): Element[] => {
   if (Array.isArray(child)) return child.flatMap(nodes);
-  // eslint-disable-next-line anti-slop/no-runtime-typeof -- JSX children can be primitive values.
   return child && typeof child === 'object' ? [child, ...nodes(child.props.children)] : [];
 };
 
@@ -44,7 +43,7 @@ function modalHeader() {
   const refs: Array<{ current: unknown }> = [];
   let cursor = 0;
   const react = { useRef: <T,>(initial: T) => { const index = cursor++; refs[index] ??= { current: initial }; return refs[index]; } };
-  const module = load<{ ModalHeader?: (props: ModalHeaderProps) => Element }>('src/components/norish/ModalHeader.tsx', new Map<string, unknown>(Object.entries({
+  const module = load<{ ModalHeader?: (props: ModalHeaderProps) => Element }>('src/components/controls/ModalHeader.tsx', new Map<string, unknown>(Object.entries({
     react,
     'react-native': { ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: () => ({}) }, Text: 'Text', View: 'View' },
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
@@ -141,7 +140,7 @@ test('the sheet header is ModalHeader, and the single-confirm sheets hand it a c
 });
 
 function rollingText(reduced: boolean) {
-  const module = load<{ RollingText?: (props: { value: string; rising: boolean }) => Element }>('src/components/norish/RollingText.tsx', new Map<string, unknown>(Object.entries({
+  const module = load<{ RollingText?: (props: { value: string; rising: boolean }) => Element }>('src/components/controls/RollingText.tsx', new Map<string, unknown>(Object.entries({
     'react-native': { StyleSheet: { create: () => ({}) }, Text: 'Text', View: 'View' },
     'react-native-reanimated': { __esModule: true, default: { Text: 'Animated.Text' }, LayoutAnimationConfig: 'LayoutAnimationConfig',
       useSharedValue: () => ({ get: () => 0, set: () => undefined }), withSpring: (value: number) => value },
@@ -163,15 +162,15 @@ test('AnimatedNumber changes at once under Reduce Motion, rolls its digits other
   assert.deepEqual(rollingSlots.toSlots('4 ½', 5, 'right', ' '), [' ', ' ', '4', ' ', '½']);
   assert.equal(rollingSlots.valueMagnitude('1,5'), 1.5);
   assert.equal(rollingSlots.valueMagnitude('none'), 0);
-  const number = readFileSync('src/components/norish/AnimatedNumber.tsx', 'utf8');
+  const number = readFileSync('src/components/controls/AnimatedNumber.tsx', 'utf8');
   assert.match(number, /setRising\(valueMagnitude\(value\) >= valueMagnitude\(previous\)\)/);
-  const servings = readFileSync('src/components/norish/ServingsStepper.tsx', 'utf8');
+  const servings = readFileSync('src/components/controls/ServingsStepper.tsx', 'utf8');
   assert.match(servings, /<AnimatedNumber value=\{servings\}/);
   assert.match(servings, /accessibilityLabel=\{`\$\{t\('portions\.edit'\)\}: \$\{servings\}`\}/, 'the count is still spoken');
   assert.match(servings, /accessible accessibilityLabel=\{servings\} accessibilityLiveRegion="polite"/);
 });
 
-test('pills and chips look like Norish (34 / 36 pt) yet keep a 44 pt touch area', () => {
+test('pills and chips are 34 and 36 pt tall with a 44 pt touch area', () => {
   assert.equal(PILL_HEIGHT, 34);
   assert.equal(ACCENT_PILL_HEIGHT, 36);
   assert.equal(CHIP_HEIGHT, 36);
@@ -182,11 +181,11 @@ test('pills and chips look like Norish (34 / 36 pt) yet keep a 44 pt touch area'
   }
   const chipSlop = verticalHitSlop(CHIP_HEIGHT);
   assert.ok(chipSlop.top + chipSlop.bottom <= CHIP_GAP && CHIP_GAP >= 8, 'wrapped chip lines keep their areas apart');
-  const pill = readFileSync('src/components/norish/PillButton.tsx', 'utf8');
+  const pill = readFileSync('src/components/controls/PillButton.tsx', 'utf8');
   assert.match(pill, /hitSlop=\{tone === 'accent' \? ACCENT_SLOP : PILL_SLOP\}/);
   assert.match(pill, /pill: \{ minHeight: PILL_HEIGHT,/);
   assert.match(pill, /accent: \{ minHeight: ACCENT_PILL_HEIGHT,/);
-  const chip = readFileSync('src/components/norish/ToggleChip.tsx', 'utf8');
+  const chip = readFileSync('src/components/controls/ToggleChip.tsx', 'utf8');
   assert.match(chip, /hitSlop=\{CHIP_SLOP\}/);
   assert.match(chip, /chip: \{ minHeight: CHIP_HEIGHT,/);
   assert.match(chip, /row: \{ flexDirection: 'row', flexWrap: 'wrap', gap: CHIP_GAP \}/);
@@ -205,10 +204,10 @@ test('a compact ActionButton is the round icon button, so it always carries an i
     .map(([element]) => `${file}: ${element.slice(0, 80)}`));
   assert.deepEqual(labelOnly, [], 'a label-only chip shows as an empty circle: use ToggleChip instead');
   assert.match(readFileSync('src/components/ShoppingAddSheet.tsx', 'utf8'), /<ToggleChip key=\{value\} label=/,
-    'the add sheet\'s categories are Norish chips');
+    'the add sheet\'s categories use category chips');
 });
 
-test("the header confirm is Norish's prominent capsule, and the filters' Clear all its secondary item", () => {
+test("the header confirm uses the prominent capsule, and the filters' Clear all its secondary item", () => {
   const buttons = readFileSync('src/components/CloseButton.tsx', 'utf8');
   const confirm = buttons.slice(buttons.indexOf('export function HeaderConfirmButton'));
   assert.match(confirm, /<PressableScale/);

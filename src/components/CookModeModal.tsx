@@ -265,7 +265,7 @@ function CookModeContent({ onClose, onFinish, startedAt, recipeName, image, tota
                 return seconds === undefined ? part.text
                   : <Text key={index} style={styles.stepTimer} accessibilityRole="link" suppressHighlighting={false}
                     accessibilityLabel={t('cookMode.startTimerFor', { time: part.text })}
-                    onPress={() => startStepTimer(seconds, part.text)}>{` ${part.text} `}</Text>;
+                    onPress={() => startStepTimer(seconds, part.text)}>{`\u00a0${part.text}\u00a0`}</Text>;
               })}</Text> : null}
               {(step.images ?? []).map((src, index) => <StepPhoto key={`${index}:${src}`} src={src}
                 label={t('cookMode.stepPhoto', { count: stepIndex + 1 })} />)}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomWeekPlan, saveRandomWeek, type WeekProposal } from '../src/lib/randomWeekPlan';
 import { DEFAULT_NUTRITION_GOALS, readNutritionGoals, type NutritionGoals } from '../src/lib/nutritionGoals';
-import { entryPortions, planPortionsKey, portionedState, prunePlanPortions, readPlanPortions, scaledNutrition, withEntryPortions } from '../src/lib/planPortions';
+import { entryPortions, PLAN_PORTIONS_PREFIX, planPortionsKey, portionedState, prunePlanPortions, readPlanPortions, scaledNutrition, withEntryPortions } from '../src/lib/planPortions';
 import type { MealPlanEntry, RecipeNutrition, RecipeSummary } from '../src/types';
 
 const recipe = (id: string, meals: string[]): RecipeSummary => ({ id, slug: id, name: id, userId: 'u', groupId: 'g', tags: [],
@@ -48,7 +48,7 @@ test('saving hands each created entry back with its proposal, so its portions ca
 });
 
 test('portions are kept per server and account, by entry, and forgotten after 60 days', () => {
-  assert.equal(planPortionsKey('https://mealie.example/', 'user'), 'mealie_go.plan_portions.v1:https%3A%2F%2Fmealie.example:user');
+  assert.equal(planPortionsKey('https://mealie.example/', 'user'), PLAN_PORTIONS_PREFIX + ':https%3A%2F%2Fmealie.example:user');
   assert.equal(planPortionsKey('', 'user'), null);
   assert.deepEqual(readPlanPortions('not json'), {});
   assert.deepEqual(readPlanPortions('{"5":{"portions":2,"date":"2026-10-25"},"6":{"portions":7,"date":"x"}}'), { 5: { portions: 2, date: '2026-10-25' } });
@@ -96,7 +96,7 @@ test('the dialog offers the option under balancing and a ×2 chip per proposal; 
   assert.match(screen, /portionedState\(servingNutrition\(entry\), portionsOf\(entry\)\)/);
   assert.match(screen, /portionsOf=\{portionsOf\}/);
   assert.match(screen, /if \(portionsOf\(entry\) !== 1\) void setPortions\(\[\{ entryId: entry\.id, date: entry\.date, portions: 1 \}\]\)/);
-  assert.match(read('src/components/PlanningDayMeals.tsx'), /\{doubled \? <Text style=\{styles\.portions\}>\{'  ×2'\}<\/Text> : null\}/);
+  assert.match(read('src/components/PlanningDayMeals.tsx'), /\{doubled \? <Text style=\{styles\.portions\}>\{' {2}×2'\}<\/Text> : null\}/);
   assert.match(read('src/components/PlanningDayMeals.tsx'), /nutritionText\.spoken\(nutrients, doubled \? 2 : 1\)/, 'a doubled meal is never spoken as per serving');
   for (const language of ['en', 'fr', 'de', 'es', 'pt']) {
     const locale = JSON.parse(read(`src/i18n/locales/${language}.json`));

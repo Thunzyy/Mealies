@@ -47,7 +47,6 @@ function harness(book?: string, favoriteIds = new Set<string>()) {
       return [readSlot<T>(index), (next: T | ((previous: T) => T)) => {
         if (unmounted) updatesAfterUnmount++;
         // React's state setter contract explicitly dispatches values or updater functions.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         slots[index] = typeof next === 'function' ? next(readSlot<T>(index)) : next;
       }] as const;
     },
@@ -310,7 +309,7 @@ test('tag filters require every selected tag, combine with search, categories an
   h.unmount();
 });
 
-test("Norish's Any mode asks Mealie for one of the chosen tags, All (the default) for every one", () => {
+test("Any mode asks Mealie for one of the chosen tags, All (the default) for every one", () => {
   const hook = readFileSync('src/hooks/useRecipes.ts', 'utf8');
   assert.match(hook, /requireAllTags: !filters\.matchAnyTag && filters\.tags\.length > 1,/);
   assert.match(hook, /matchAnyTag: undefined, minRating: undefined,/, 'Clear all resets both');

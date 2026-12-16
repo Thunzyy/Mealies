@@ -7,8 +7,8 @@ import { loadMembers, savePermissions } from '../../lib/settings/householdAdmin'
 import { canEditMember, permissionFlags, permissionsChanged, seesMemberPermissions, type HouseholdMember, type PermissionEdit } from '../../lib/settings/householdModels';
 import ActionButton from '../ActionButton';
 import FormDialog from '../FormDialog';
-import { Card, CardRow } from '../norish/Card';
-import { SwitchTrack } from '../norish/Switch';
+import { Card, CardRow } from '../controls/Card';
+import { SwitchTrack } from '../controls/Switch';
 import { HouseholdResult, useHouseholdWrite } from './HouseholdControls';
 import MemberPermissions from './MemberPermissions';
 

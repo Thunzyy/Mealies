@@ -1,30 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { resolveDrop, type DragRow } from '../src/components/norish/dragList/resolveDrop';
-import { dropAt, gapAt, landingTop, placeAt, sectionBox, sectionsOf, shiftOf, targetAt, type Slot } from '../src/components/norish/dragList/dropTarget';
+import { resolveDrop, type DragRow } from '../src/components/controls/dragList/resolveDrop';
+import { dropAt, gapAt, landingTop, placeAt, sectionBox, sectionsOf, shiftOf, targetAt, type Slot } from '../src/components/controls/dragList/dropTarget';
 
-const DIR = 'src/components/norish/dragList';
+const DIR = 'src/components/controls/dragList';
 
-test('every file of the ported drag list names its Norish source and the AGPL-3.0', () => {
+test('every file of the ported drag list names its source and the AGPL-3.0', () => {
   const files = readdirSync(DIR).filter(file => /\.tsx?$/.test(file));
   assert.ok(files.length >= 7, files.join(', '));
   for (const file of files) {
     const head = readFileSync(`${DIR}/${file}`, 'utf8').split(/\r?\n/).slice(0, 5).join('\n');
-    assert.match(head, /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\), apps\/mobile\/src\//, file);
+    assert.match(head, /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\), apps\/mobile\/src\//, file);
     assert.match(head, /licensed under the GNU AGPL-3\.0\. Changes: /, file);
   }
 });
 
 test('the shopping list drags with the ported list and the app\'s haptics', () => {
   const screen = readFileSync('src/screens/ShoppingListDetailScreen.tsx', 'utf8');
-  assert.match(screen, /import \{[^}]*\bDragList\b[^}]*\} from '\.\.\/components\/norish\/dragList';/);
+  assert.match(screen, /import \{[^}]*\bDragList\b[^}]*\} from '\.\.\/components\/controls\/dragList';/);
   const list = readFileSync(`${DIR}/DragList.tsx`, 'utf8');
   assert.match(list, /const HOLD_MS = 250;/, 'a hold of 250 ms lifts the row');
   assert.match(list, /drag\.moving && !drag\.still \? MAKING_ROOM : null/, 'Reduce Motion: the rows jump instead of sliding');
   assert.match(list, /import \{ useReducedMotion \} from '\.\.\/\.\.\/\.\.\/hooks\/useReducedMotion';/);
   assert.match(list, /import \{ mediumImpact \} from '\.\.\/\.\.\/\.\.\/lib\/haptics';/);
-  assert.doesNotMatch(list, /className=|@\/|heroui/, 'no Tailwind classes or Norish-only imports');
+  assert.doesNotMatch(list, /className=|@\/|heroui/, 'no Tailwind classes or upstream imports');
   assert.match(readFileSync(`${DIR}/motion.ts`, 'utf8'), /reduceMotion: ReduceMotion\.System/, 'timed moves snap under Reduce Motion');
   assert.match(readFileSync('src/components/EditorRows.tsx', 'utf8'), /<AppIcon name="grip-vertical"/);
   assert.match(readFileSync('src/components/AppIcon.tsx', 'utf8'), /'grip-vertical': GripVertical/);

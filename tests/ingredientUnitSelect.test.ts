@@ -34,7 +34,6 @@ function harness(value: IngredientFields) {
       useState: (initial: HookState) => { const index = cursor++; if (!(index in slots)) slots[index] = initial;
         return [slots[index], (next: HookState | ((previous: HookState) => HookState)) => {
           // SAFETY: React setters accept a value or updater; the mocked slot was initialized above.
-          // eslint-disable-next-line anti-slop/no-runtime-typeof
           slots[index] = typeof next === 'function' ? next(slots[index]) : next;
         }]; },
       useEffect: (effect: () => (() => void) | void, next: readonly (boolean | number)[]) => {

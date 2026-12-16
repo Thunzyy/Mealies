@@ -9,7 +9,7 @@ import ActionButton from './ActionButton';
 import CataloguePhoto from './CataloguePhoto';
 import RecipeCard from './RecipeCard';
 import { CatalogSearchSection, type CatalogOption } from './CatalogSearchSection';
-import { EmptyCard } from './norish/EmptyCard';
+import { EmptyCard } from './controls/EmptyCard';
 import { type ThemeColors, useThemedStyles, useTheme, corners, typography } from '../theme';
 import type { RecipeFood, RecipeSuggestion, RecipeTool } from '../types';
 

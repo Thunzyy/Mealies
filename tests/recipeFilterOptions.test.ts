@@ -29,7 +29,6 @@ function harness() {
       return [slot<T>(frame, index), (next: T | ((previous: T) => T)) => {
         if (!frame.mounted) frame.writesAfterUnmount++;
         // SAFETY: a React functional updater receives the previous state value.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         frame.slots[index] = typeof next === 'function' ? (next as (previous: T) => T)(slot<T>(frame, index)) : next;
       }] as const;
     },

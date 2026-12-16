@@ -65,7 +65,6 @@ function harness() {
       return [slot<T>(owner, index), (next: T | ((previous: T) => T)) => {
         if (!owner.mounted) owner.writesAfterUnmount++;
         // SAFETY: functional React updaters accept the previous slot value.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         owner.slots[index] = typeof next === 'function' ? (next as (previous: T) => T)(slot<T>(owner, index)) : next;
         owner.dirty = true;
       }] as const;
@@ -107,7 +106,7 @@ function harness() {
     './PlanningNutrition': { PlanningEntryNutrition: 'PlanningEntryNutrition', usePlanningNutritionText: () => ({ spoken: () => '' }) },
     '../theme': { useTheme: () => ({ colors: {} }), useThemedStyles: () => ({}) },
     './AppCard': { __esModule: true, default: 'AppCard' }, './AppIcon': { __esModule: true, default: 'AppIcon' },
-    './norish/PressTap': { PressTap: 'PressTap', PressTapTarget: 'PressTapTarget' },
+    './controls/PressTap': { PressTap: 'PressTap', PressTapTarget: 'PressTapTarget' },
   }));
   const require = (name: string) => { assert.ok(dependencies.has(name), `Unexpected dependency: ${name}`); return dependencies.get(name); };
   const providerExports = {}; const cardExports = {};

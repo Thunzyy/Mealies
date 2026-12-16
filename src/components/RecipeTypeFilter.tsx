@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import ActionButton from './ActionButton';
 import AppSheet from './AppSheet';
-import { SheetNote } from './norish/SheetNote';
+import { SheetNote } from './controls/SheetNote';
 import { ChipSection, serverTagChoices } from './RecipeFilterModal';
 import { recipeCategoryGroups } from '../lib/recipeCategoryFilter';
 import type { RecipeCategory, RecipeTag } from '../types';

@@ -61,7 +61,6 @@ interface Notice { title: string; message?: string; actions?: AlertAction[]; opt
 interface EffectSlot { deps: readonly unknown[]; cleanup?: () => void }
 interface TestModule { default: () => Element }
 function isElement(child: Child): child is Element {
-  // eslint-disable-next-line anti-slop/no-runtime-typeof -- Narrow literal text versus an actual JSX element.
   return Boolean(child && typeof child === 'object' && !Array.isArray(child) && Object.hasOwn(child, 'props'));
 }
 const transpile = (path: string) => ts.transpileModule(readFileSync(path, 'utf8'), {
@@ -157,11 +156,9 @@ function harness(initial: MealPlanEntry[] = [], initialView: 'expanded' | 'compa
   const react = {
     useState<T extends string | number | boolean | null | Date | RecipeSummary[]>(initialValue: T | (() => T)) {
       const index = cursor++;
-      // eslint-disable-next-line anti-slop/no-runtime-typeof
       if (!(index in slots)) slots[index] = typeof initialValue === 'function' ? initialValue() : initialValue;
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
         if (unmounted) updatesAfterUnmount++;
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         const value = typeof next === 'function' ? next(slot<T>(index)) : next;
         if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
       }] as const;
@@ -239,8 +236,8 @@ function harness(initial: MealPlanEntry[] = [], initialView: 'expanded' | 'compa
     } },
     '../context/AuthContext': { useAuth: () => ({ serverUrl: 'https://synthetic.example', token: 'fixture' }) },
     '../components/PlanningRecipeChoice': { __esModule: true, default: 'PlanningRecipeChoice' },
-    '../components/norish/Card': { Card: 'Card', CardRow: 'CardRow' },
-    '../components/norish/Segmented': { Segmented: 'Segmented' },
+    '../components/controls/Card': { Card: 'Card', CardRow: 'CardRow' },
+    '../components/controls/Segmented': { Segmented: 'Segmented' },
     '../components/PlanningDayCard': { __esModule: true, default: 'PlanningDayCard' },
     '../components/FormField': { __esModule: true, default: 'FormField' },
     '../components/SafeKeyboardAvoidingView': { __esModule: true, default: 'SafeKeyboardAvoidingView' },

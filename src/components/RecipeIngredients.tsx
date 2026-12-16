@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { RecipeIngredient, RecipeTool } from '../types';
 import { ingredientPresentation } from '../lib/ingredientPresentation';
 import { type ThemeColors, corners, groupedRow, layout, typography, useTheme, useThemedStyles } from '../theme';
-import { Tick } from './norish/Checkmark';
+import { Tick } from './controls/Checkmark';
 import AppCard from './AppCard';
 import ActionButton from './ActionButton';
 import AppIcon from './AppIcon';

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import ActionButton from '../ActionButton';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 import SettingsRow from './SettingsRow';
 import { settingsSurfaces } from './settingsAppearance';
 import FormDialog from '../FormDialog';

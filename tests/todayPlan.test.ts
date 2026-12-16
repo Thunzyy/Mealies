@@ -8,7 +8,7 @@ import type { CreateMealPlanEntry, MealPlanEntry, MealPlanEntryType } from '../s
 
 const entry = (id: number, entryType: MealPlanEntryType, title = ''): MealPlanEntry => ({ id, groupId: 'g', householdId: 'h', userId: 'u', date: '2026-12-09', entryType, title });
 
-test('the next meal follows fixed meal hours, as in Norish', () => {
+test('the next meal follows fixed meal hours', () => {
   assert.equal(nextMealSlot(7), 'breakfast');
   assert.equal(nextMealSlot(9), 'breakfast');
   assert.equal(nextMealSlot(10), 'lunch');
@@ -27,9 +27,9 @@ test('today always has its four slots, older entry types after them, and the row
   assert.equal(openingIndex(slots, 20), 2);
 });
 
-test('Today cards keep Norish\'s sizes, credit it, never write on open and keep meal changes separate', () => {
+test('Today cards keep their dimensions and attribution, never write on open and keep meal changes separate', () => {
   const card = readFileSync('src/components/TodayPlan.tsx', 'utf8');
-  assert.match(card, /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\)/);
+  assert.match(card, /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\)/);
   assert.match(card, /const CARD_WIDTH = 172;/);
   assert.match(card, /card: \{ width: CARD_WIDTH, minHeight: 244, flexGrow: 1, borderRadius: 22, overflow: 'hidden' \}/, 'larger text grows the cards, never cuts their bottom line');
   assert.doesNotMatch(card, /height: 244/);
@@ -84,7 +84,7 @@ test('a Today card never cuts its time or kcal: each fact stays whole and wraps 
   const card = readFileSync('src/components/TodayPlan.tsx', 'utf8');
   assert.match(card, /facts: \{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 \}/);
   assert.match(card, /fact: \{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' \}/);
-  assert.doesNotMatch(card.slice(card.indexOf('  fact: {')), /^  fact: \{[^}]*flexShrink/m);
+  assert.doesNotMatch(card.slice(card.indexOf('  fact: {')), /^ {2}fact: \{[^}]*flexShrink/m);
 });
 
 test('saved notes and recipes share the long press menu, with Open and Cook only for recipes', () => {

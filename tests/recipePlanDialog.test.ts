@@ -74,11 +74,9 @@ async function harness(now = today, readWeek: (start: string, end: string) => Pr
     useState<T extends Date | string | boolean | null>(initial: T | (() => T)) {
       const index = cursor++;
       // React's public lazy initializer/updater contract accepts functions.
-      // eslint-disable-next-line anti-slop/no-runtime-typeof
       if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
         if (unmounted) updatesAfterUnmount++;
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         const value = typeof next === 'function' ? next(slot<T>(index)) : next;
         if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
       }] as const;
@@ -122,8 +120,8 @@ async function harness(now = today, readWeek: (start: string, end: string) => Pr
     './ActionButton': { default: 'ActionButton' }, './AppIcon': { default: 'AppIcon' }, './MealLabel': { default: 'MealLabel' }, './AppSheet': { default: 'AppSheet' },
     './PlanningDayCard': { default: 'PlanningDayCard' }, './PlanningRecipeThumbnail': { __esModule: true, default: 'PlanningRecipeThumbnail' },
     './PlanningDayMeals': { __esModule: true, default: 'PlanningDayMeals' },
-    './norish/IconButton': { IconButton: 'IconButton' }, './norish/PressableScale': { PressableScale: 'PressableScale' },
-    './norish/SectionLabel': { SectionLabel: 'SectionLabel' }, './norish/SheetNote': { SheetNote: 'SheetNote' },
+    './controls/IconButton': { IconButton: 'IconButton' }, './controls/PressableScale': { PressableScale: 'PressableScale' },
+    './controls/SectionLabel': { SectionLabel: 'SectionLabel' }, './controls/SheetNote': { SheetNote: 'SheetNote' },
     '../components/PlanningNutrition': { PlanningDayNutritionTotal: 'PlanningDayNutritionTotal', PlanningEntryNutrition: 'PlanningEntryNutrition',
       usePlanningNutritionText: () => ({ spoken: (values: unknown[]) => `nutrition:${values.length}` }) },
     '../lib/planningNutrition': planningNutrition,

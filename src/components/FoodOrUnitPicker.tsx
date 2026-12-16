@@ -68,7 +68,6 @@ export default function FoodOrUnitPicker<T extends PickableItem>({
       }
     }, 300);
     return () => { active = false; if (searchTimer.current) clearTimeout(searchTimer.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, query, searchAttempt]);
 
   const updateQuery = (value: string) => { setQuery(value); setFailedCreateName(null); };

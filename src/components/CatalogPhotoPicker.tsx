@@ -7,7 +7,7 @@ import { typography, type ThemeColors, useThemedStyles } from '../theme';
 import ActionButton from './ActionButton';
 import CataloguePhoto from './CataloguePhoto';
 import SearchField from './SearchField';
-import { CountRow } from './norish/CountRow';
+import { CountRow } from './controls/CountRow';
 import { useInSheet } from './sheetContext';
 
 interface CatalogEntry { id: string; name: string; toolId?: string }

@@ -10,7 +10,7 @@ import { useThemedStyles } from '../../theme';
 import ActionButton from '../ActionButton';
 import { ApiCredentialRow, ApiCredentialSheet } from './ApiCredential';
 import SettingsRow from './SettingsRow';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 import DelayedSpinner from '../DelayedSpinner';
 import FormDialog from '../FormDialog';
 import FormField from '../FormField';

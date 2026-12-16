@@ -13,9 +13,9 @@ import { useTheme } from '../theme';
 import type { RecipeSummary } from '../types';
 import AppSheet from './AppSheet';
 import ActionButton from './ActionButton';
-import { Card, CardRow } from './norish/Card';
-import { Stepper } from './norish/Stepper';
-import { Checkmark } from './norish/Checkmark';
+import { Card, CardRow } from './controls/Card';
+import { Stepper } from './controls/Stepper';
+import { Checkmark } from './controls/Checkmark';
 
 type Destination = { id: string; name: string; householdId?: string };
 

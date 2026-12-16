@@ -11,7 +11,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useTranslation } from 'react-i18next';
 import AppIcon from './AppIcon';
 import MealLabel from './MealLabel';
-import { IconButton } from './norish/IconButton';
+import { IconButton } from './controls/IconButton';
 import { useAuth } from '../context/AuthContext';
 import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -20,7 +20,7 @@ import { AppAlert } from '../lib/appAlert';
 import { usePlanPortions } from '../hooks/usePlanPortions';
 import { entryPortions } from '../lib/planPortions';
 import AppSheet from './AppSheet';
-import { Card, CardRow } from './norish/Card';
+import { Card, CardRow } from './controls/Card';
 import { formatCivilDate } from '../lib/civilDate';
 import { formatLocalDate } from '../lib/dateFormat';
 import { drawMealRecipe } from '../lib/mealRecipeChoices';

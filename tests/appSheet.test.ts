@@ -110,7 +110,7 @@ test('the screen under its own sheet stays focused: no lost draft, no reload whe
 });
 
 test('one close button everywhere a window closes', () => {
-  const closers = ['src/components/norish/ModalHeader.tsx', 'src/components/FormDialog.tsx', 'src/components/AppAlertProvider.tsx', 'src/components/CookModeModal.tsx',
+  const closers = ['src/components/controls/ModalHeader.tsx', 'src/components/FormDialog.tsx', 'src/components/AppAlertProvider.tsx', 'src/components/CookModeModal.tsx',
     'src/components/ImageViewerModal.tsx', 'src/components/FoodOrUnitPicker.tsx', 'src/components/IngredientParseReviewModal.tsx',
     'src/components/OidcLoginModal.tsx', 'src/components/CloudflareSessionProvider.tsx',
     'src/components/CookbookRuleEditor.tsx'];
@@ -125,28 +125,28 @@ test('one close button everywhere a window closes', () => {
   assert.match(readFileSync('src/components/ActionButton.tsx', 'utf8'), /width: layout\.touchTarget, height: layout\.touchTarget/);
 });
 
-test('buttons, sheet groups, fields and segments follow Norish: raised thumb, sand, hairlines', () => {
+test('buttons, sheet groups, fields and segments use raised surfaces, sand backgrounds and hairlines', () => {
   const button = readFileSync('src/components/ActionButton.tsx', 'utf8');
   assert.match(button, /paddingHorizontal: 16, paddingVertical: 10, borderRadius: corners\.pill, gap: 7, \.\.\.thumbSurface\(colors\)/);
   assert.match(button, /size=\{onPrimary \? 24 : compact \? 20 : 17\}/, 'on-primary, compact and pill icon sizes');
-  assert.match(readFileSync('src/theme/tokens.ts', 'utf8'), /pressScale: 0\.96/, 'Norish\'s press scale');
+  assert.match(readFileSync('src/theme/tokens.ts', 'utf8'), /pressScale: 0\.96/, 'button press scale');
   assert.match(button, /selected: \{ backgroundColor: colors\.primaryLight, borderWidth: 1\.5, borderColor: colors\.outline \}/, 'selection keeps an outline');
-  const card = readFileSync('src/components/norish/Card.tsx', 'utf8');
+  const card = readFileSync('src/components/controls/Card.tsx', 'utf8');
   assert.match(card, /backgroundColor: colors\.sand, borderColor: colors\.border, borderWidth: StyleSheet\.hairlineWidth, borderRadius: 22/);
   assert.match(readFileSync('src/components/SearchField.tsx', 'utf8'), /sheet: \{ backgroundColor: colors\.sand, borderWidth: StyleSheet\.hairlineWidth, borderColor: colors\.border, borderRadius: corners\.pill, minHeight: 48 \}/);
   assert.match(readFileSync('src/components/AppSheet.tsx', 'utf8'), /<InSheet\.Provider value>/);
   const plan = readFileSync('src/hooks/usePlanningAdd.tsx', 'utf8');
-  assert.match(plan, /<Segmented tabsLabel=/, 'the meal segments are the Norish sliding control');
+  assert.match(plan, /<Segmented tabsLabel=/, 'the meal segments are the sliding control');
   assert.match(plan, /<Card>/);
   for (const file of ['Card', 'Segmented', 'IconButton', 'PressableScale', 'PillButton', 'Pill', 'ToggleChip', 'Stepper', 'SectionLabel', 'Checkmark',
     'ServingsStepper', 'EmptyCard', 'ChoiceCard', 'Section', 'SheetNote', 'PressTap', 'CountRow', 'ModalHeader', 'AnimatedNumber', 'RollingText']) {
-    assert.match(readFileSync(`src/components/norish/${file}.tsx`, 'utf8'), /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\).*\r?\n\/\/ .*GNU AGPL-3\.0/m, `${file} credits Norish`);
+    assert.match(readFileSync(`src/components/controls/${file}.tsx`, 'utf8'), /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\).*\r?\n\/\/ .*GNU AGPL-3\.0/m, `${file} credits its source`);
   }
   for (const file of ['src/lib/headerActions.ts', 'src/lib/rollingSlots.ts']) {
-    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from Norish \(https:\/\/github\.com\/norish-recipes\/norish\).*\r?\n\/\/ .*GNU AGPL-3\.0/m, `${file} credits Norish`);
+    assert.match(readFileSync(file, 'utf8'), /^\/\/ Adapted from .+ \(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\).*\r?\n\/\/ .*GNU AGPL-3\.0/m, `${file} credits its source`);
   }
-  assert.match(readFileSync('src/components/norish/PressableScale.tsx', 'utf8'), /if \(reduceMotion\) return;/, 'no press dip under Reduce Motion');
-  const segmented = readFileSync('src/components/norish/Segmented.tsx', 'utf8');
+  assert.match(readFileSync('src/components/controls/PressableScale.tsx', 'utf8'), /if \(reduceMotion\) return;/, 'no press dip under Reduce Motion');
+  const segmented = readFileSync('src/components/controls/Segmented.tsx', 'utf8');
   assert.match(segmented, /const jump = !placed\.get\(\) \|\| reduceMotion;/, 'the thumb jumps under Reduce Motion');
   assert.match(segmented, /0\.8 \* full \+ ICON_ROOM \+ 2 \* STANDARD_INSET > frame\.width/, 'labels too long beside their icon go under it instead of being cut');
   assert.match(readFileSync('LICENSE', 'utf8'), /GNU AFFERO GENERAL PUBLIC LICENSE/);

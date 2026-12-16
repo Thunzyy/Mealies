@@ -7,7 +7,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import ActionButton from '../ActionButton';
 import ThemeSwatches from '../ThemeSwatches';
-import { Card } from '../norish/Card';
+import { Card } from '../controls/Card';
 
 const modes = [
   { value: 'system', label: 'settings.appearanceSystem', icon: 'monitor' },

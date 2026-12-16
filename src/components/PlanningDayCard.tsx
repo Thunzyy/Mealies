@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from 'react-native';
-import { DayCard } from './norish/DayCard';
+import { DayCard } from './controls/DayCard';
 
 interface Props {
   title: string;

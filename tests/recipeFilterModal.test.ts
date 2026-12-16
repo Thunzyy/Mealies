@@ -30,7 +30,6 @@ function harness() {
       const index = cursor++; if (!(index in slots)) slots[index] = initial;
       return [slot<T>(index), (next: T | ((value: T) => T)) => {
         // SAFETY: the modal's state values are never functions, so a function is an updater.
-        // eslint-disable-next-line anti-slop/no-runtime-typeof
         const value = typeof next === 'function' ? (next as (value: T) => T)(slot<T>(index)) : next;
         if (!Object.is(value, slots[index])) { slots[index] = value; dirty = true; }
       }] as const;
@@ -59,11 +58,11 @@ function harness() {
     '../lib/timeEstimate': { getTimeBuckets: () => [{ value: 15, label: '15 min' }, { value: 60, label: '1 h' }] },
     '../lib/recipeNutritionFilter': { NUTRITION_FILTERS },
     ...Object.fromEntries(['AppIcon', 'AppSheet', 'ActionButton', 'SearchField'].map(name => [`./${name}`, { __esModule: true, default: name }])),
-    './norish/Section': { Section: 'Section' }, './norish/EmptyCard': { EmptyCard: 'EmptyCard' }, './norish/Segmented': { Segmented: 'Segmented' },
-    './norish/Card': { Card: 'Card', CardRow: 'CardRow' },
-    './norish/StarRating': { StarRating: 'StarRating' },
+    './controls/Section': { Section: 'Section' }, './controls/EmptyCard': { EmptyCard: 'EmptyCard' }, './controls/Segmented': { Segmented: 'Segmented' },
+    './controls/Card': { Card: 'Card', CardRow: 'CardRow' },
+    './controls/StarRating': { StarRating: 'StarRating' },
     './CatalogSearchSection': { CatalogSearchSection: 'CatalogSearchSection' },
-    './norish/ToggleChip': { ChipRow: 'ChipRow', ToggleChip: 'ToggleChip' },
+    './controls/ToggleChip': { ChipRow: 'ChipRow', ToggleChip: 'ToggleChip' },
   }));
   const exports = {};
   vm.runInNewContext(source, { exports, require: (name: string) => { assert.ok(dependencies.has(name), name); return dependencies.get(name); } });
@@ -132,7 +131,7 @@ test('foods are searched as the shopping add sheet does and keep distinct server
   assert.deepEqual(Array.from(h.applied[0].foods), ['food-b']);
 });
 
-test("Norish's sections apply together: sort with its direction, tag mode, favorites, rating, ready in and utensils", () => {
+test("filter sections apply together for sort with its direction, tag mode, favorites, rating, ready in and utensils", () => {
   const h = harness();
   const sorts: RecipeSort[] = []; const favorites: boolean[] = [];
   h.render({ error: false, loaded: true,
@@ -193,7 +192,7 @@ test('tags keep their real server names and slugs and select one by one', () => 
   assert.deepEqual(Array.from(h.applied[0].categories), ['existing-category']);
 });
 
-test("the filters are built as Norish's: nutrition grouped before foods and tools", () => {
+test("the filters group nutrition before foods and tools", () => {
   const modal = readFileSync('src/components/RecipeFilterModal.tsx', 'utf8');
   const order = ["title={t('filterModal.sort')}", "title={t('filterModal.mode')}", "'filterModal.favoritesRating'", "title={t('filterModal.readyIn')}",
     "label={t('filterModal.categories')}", "label={t('filterModal.tags')}", 'NUTRITION_FILTERS.map', "label={t('filterModal.foods')}", "label={t('filterModal.tools')}"];

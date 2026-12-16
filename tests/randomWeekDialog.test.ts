@@ -64,10 +64,8 @@ function harness(weekStart = '2026-10-19', initialTime = '2026-10-20T12:00:00', 
   const react = {
     useState<T extends string | number | boolean | null | unknown[]>(initial: T | (() => T)) {
       const index = cursor++;
-      // eslint-disable-next-line anti-slop/no-runtime-typeof -- React accepts lazy state initializers.
       if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
       return [slot<T>(index), (next: T | ((previous: T) => T)) => {
-        // eslint-disable-next-line anti-slop/no-runtime-typeof -- React accepts state updater functions.
         const value = typeof next === 'function' ? next(slot<T>(index)) : next;
         if (!Object.is(value, state[index])) { state[index] = value; dirty = true; }
       }];
@@ -113,8 +111,8 @@ function harness(weekStart = '2026-10-19', initialTime = '2026-10-20T12:00:00', 
       createMealPlan: async (payload: CreateMealPlanEntry) => { writes.push(payload); },
     } },
     './PlanningNutrition': { PlanningDayNutritionTotal: 'PlanningDayNutritionTotal' },
-    './norish/Card': { Card: 'Card' },
-    './norish/ToggleChip': { ToggleChip: 'ToggleChip' },
+    './controls/Card': { Card: 'Card' },
+    './controls/ToggleChip': { ToggleChip: 'ToggleChip' },
     ...Object.fromEntries(['AppSheet', 'ActionButton', 'AppCard', 'SearchField', 'WeekRecipeRow', 'RandomPlanDatePicker', 'MealLabel'].map(name => [`./${name}`, { __esModule: true, default: name }])),
   }));
   const exports: DialogModule = {};
@@ -125,7 +123,6 @@ function harness(weekStart = '2026-10-19', initialTime = '2026-10-20T12:00:00', 
   });
   const nodes = (child: Child): Element[] => {
     if (Array.isArray(child)) return child.flatMap(nodes);
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- JSX children also contain primitive values.
     return child && typeof child === 'object' ? [child, ...nodes(child.props.children), ...(child.props.confirm ? [{ type: 'Confirm', props: child.props.confirm }] : [])] : [];
   };
   const render = () => {

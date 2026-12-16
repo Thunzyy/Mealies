@@ -119,12 +119,10 @@ function harness(canOrganize = true, catalogueStatus: 'ready' | 'loading' | 'una
     },
     useState<T extends string | models.CatalogDraft>(initial: T | (() => T)) {
       const index = cursor++;
-      // eslint-disable-next-line anti-slop/no-runtime-typeof -- React accepts lazy initializers as well as literal state.
       if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
       // SAFETY: the component initializes this hook position with T above.
       const value = states[index] as T;
       return [value, (next: T | ((current: T) => T)) => {
-        // eslint-disable-next-line anti-slop/no-runtime-typeof -- Both forms of React's updater are used by the actual editor.
         states[index] = typeof next === 'function' ? next(value) : next;
       }] as const;
     },
@@ -156,7 +154,7 @@ function harness(canOrganize = true, catalogueStatus: 'ready' | 'loading' | 'una
   };
   const screen = loadModule<{ default: Screen }>('src/components/settings/SettingsUtensils.tsx', new Map(Object.entries(screenMocks)));
   const manage = loadModule<{ default: Screen }>('src/components/settings/DataCatalog.tsx', new Map(Object.entries({
-    '../../lib/categoryLabel': {}, '../norish/Card': {}, '../norish/Checkmark': {}, '../SearchField': {}, '../AppSheet': { default: 'AppSheet' },
+    '../../lib/categoryLabel': {}, '../controls/Card': {}, '../controls/Checkmark': {}, '../SearchField': {}, '../AppSheet': { default: 'AppSheet' },
     ...screenMocks, '../AppCard': { default: 'Card' }, '../CataloguePhoto': { default: 'CataloguePhoto' },
     '../AppIcon': { default: 'Icon' }, '../DelayedSpinner': { default: 'Spinner' }, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ActivityIndicator: 'Spinner' },
     '../../theme': { useThemedStyles: () => ({}), useTheme: () => ({ colors: {} }) },

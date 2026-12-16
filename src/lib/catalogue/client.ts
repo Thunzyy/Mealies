@@ -5,7 +5,6 @@ import { catalogueOrigin } from '../../../shared/catalogue-contract/origin';
 /** The public catalogue Worker; EXPO_PUBLIC_CATALOGUE_URL may override it, an empty value disables the service. */
 export const DEFAULT_CATALOGUE_ORIGIN = 'https://mealie-cms.pgnrd.fr';
 
-// eslint-disable-next-line anti-slop/no-unknown-parameters -- Boundary parser validates untrusted network and persisted JSON immediately.
 export function parsePublishedCatalogue(value: unknown): CatalogueManifest {
   const manifest = manifestSchema.parse(value);
   if (manifest.entries.some(entry => entry.status !== 'ready' || !entry.image)
@@ -28,7 +27,6 @@ export async function fetchCatalogue(origin: string, current: CatalogueManifest 
   return next;
 }
 
-// eslint-disable-next-line anti-slop/no-unknown-parameters -- Boundary parser rejects extra fields before any contribution leaves the device.
 export async function contributeCatalogueItem(origin: string, input: unknown, signal: AbortSignal): Promise<void> {
   const contribution = contributionSchema.parse(input);
   const result = await fetch(`${origin}/api/contributions`, {
@@ -38,7 +36,6 @@ export async function contributeCatalogueItem(origin: string, input: unknown, si
   await checkContributionReceipt(result);
 }
 
-// eslint-disable-next-line anti-slop/no-unknown-parameters -- Boundary parser rejects extra fields before any contribution leaves the device.
 export async function contributeCatalogueBatch(origin: string, input: unknown, signal: AbortSignal): Promise<void> {
   const batch = contributionBatchSchema.parse(input);
   const result = await fetch(`${origin}/api/contributions`, {

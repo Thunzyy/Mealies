@@ -11,7 +11,7 @@ import ActionButton from './ActionButton';
 import AppCard from './AppCard';
 import FormDialog from './FormDialog';
 import FormField from './FormField';
-import { Card } from './norish/Card';
+import { Card } from './controls/Card';
 import { SettingsAvatar } from './settings/SettingsAvatar';
 import { settingsSurfaces } from './settings/settingsAppearance';
 import SettingsRow from './settings/SettingsRow';
