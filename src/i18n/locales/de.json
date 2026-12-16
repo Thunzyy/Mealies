@@ -595,7 +595,7 @@
     "pickUnitTitle": "Einheit auswählen"
   },
   "connect": {
-    "title": "Mealie Mobile",
+    "title": "Mealie's",
     "usernameLabel": "Benutzername",
     "usernamePlaceholder": "dein Benutzername",
     "passwordLabel": "Passwort",
@@ -927,9 +927,9 @@
     "activityChannel": "Kochmodus",
     "alarmChannel": "Küchentimer",
     "deniedTitle": "Timer-Hinweise sind aus",
-    "deniedBody": "Der Timer läuft weiter, kann aber nicht klingeln, solange Mitteilungen für Mealie Mobile ausgeschaltet sind.",
+    "deniedBody": "Der Timer läuft weiter, kann aber nicht klingeln, solange Mitteilungen für Mealie's ausgeschaltet sind.",
     "exactTitle": "Timer klingelt eventuell zu spät",
-    "exactBody": "Ohne exakte Wecker kann Android den Timer-Hinweis im Ruhezustand um einige Minuten verzögern. Erlaube Wecker für Mealie Mobile, damit er pünktlich klingelt.",
+    "exactBody": "Ohne exakte Wecker kann Android den Timer-Hinweis im Ruhezustand um einige Minuten verzögern. Erlaube Wecker für Mealie's, damit er pünktlich klingelt.",
     "openSettings": "Einstellungen öffnen",
     "later": "Später",
     "dismiss": "Entfernen"

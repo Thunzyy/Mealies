@@ -978,7 +978,7 @@
     "pickUnitTitle": "Choisir une unité"
   },
   "connect": {
-    "title": "Mealie Mobile",
+    "title": "Mealie's",
     "usernameLabel": "Nom d'utilisateur",
     "usernamePlaceholder": "votre nom d'utilisateur",
     "passwordLabel": "Mot de passe",
@@ -1435,9 +1435,9 @@
     "activityChannel": "Mode cuisine",
     "alarmChannel": "Minuteur de cuisine",
     "deniedTitle": "Alertes du minuteur désactivées",
-    "deniedBody": "Le minuteur continue de tourner, mais il ne peut pas sonner tant que les notifications de Mealie Mobile sont désactivées.",
+    "deniedBody": "Le minuteur continue de tourner, mais il ne peut pas sonner tant que les notifications de Mealie's sont désactivées.",
     "exactTitle": "Le minuteur risque de sonner en retard",
-    "exactBody": "Sans alarmes exactes, Android peut retarder l’alerte de quelques minutes quand le téléphone est en veille. Autorisez les alarmes pour Mealie Mobile pour qu’il sonne à l’heure.",
+    "exactBody": "Sans alarmes exactes, Android peut retarder l’alerte de quelques minutes quand le téléphone est en veille. Autorisez les alarmes pour Mealie's pour qu’il sonne à l’heure.",
     "openSettings": "Ouvrir les réglages",
     "later": "Plus tard",
     "dismiss": "Retirer"

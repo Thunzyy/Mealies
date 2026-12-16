@@ -29,4 +29,4 @@ if __name__ == "__main__":
         verify(lambda name: (artifact / name).read_bytes(), "iphonesimulator")
     else:
         with ZipFile(artifact) as ipa:
-            verify(lambda name: ipa.read("Payload/MealieMobile.app/" + name), "iphoneos")
+            verify(lambda name: ipa.read("Payload/Mealies.app/" + name), "iphoneos")

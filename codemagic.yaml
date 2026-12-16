@@ -24,19 +24,19 @@ workflows:
           #!/usr/bin/env bash
           set -euo pipefail
           mkdir -p build/smoke
-          xcodebuild -workspace ios/MealieMobile.xcworkspace -scheme MealieMobile \
+          xcodebuild -workspace ios/Mealies.xcworkspace -scheme Mealies \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build > build/smoke/xcodebuild.log 2>&1 \
             || { tail -80 build/smoke/xcodebuild.log; exit 1; }
-          test -s build/sim/Build/Products/Release-iphonesimulator/MealieMobile.app/main.jsbundle
-          python3 scripts/check-ios-sdk.py build/sim/Build/Products/Release-iphonesimulator/MealieMobile.app
+          test -s build/sim/Build/Products/Release-iphonesimulator/Mealies.app/main.jsbundle
+          python3 scripts/check-ios-sdk.py build/sim/Build/Products/Release-iphonesimulator/Mealies.app
       - name: Launch in light and dark mode and capture evidence
         script: |
           #!/usr/bin/env bash
           set -uo pipefail
           out=build/smoke
-          app=build/sim/Build/Products/Release-iphonesimulator/MealieMobile.app
+          app=build/sim/Build/Products/Release-iphonesimulator/Mealies.app
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -57,7 +57,7 @@ workflows:
             xcrun simctl ui "$udid" appearance "$mode"
             xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
             xcrun simctl spawn "$udid" log stream --style compact --level debug \
-              --predicate 'process == "MealieMobile"' > "$out/log-$mode.txt" 2>&1 &
+              --predicate 'process == "Mealies"' > "$out/log-$mode.txt" 2>&1 &
             logpid=$!
             sleep 2
             xcrun simctl launch "$udid" "$BUNDLE_ID" > "$out/launch-$mode.txt" 2>&1
@@ -97,8 +97,8 @@ workflows:
       node: "22.23.1"
       cocoapods: default
       vars:
-        XCODE_WORKSPACE: ios/MealieMobile.xcworkspace
-        XCODE_SCHEME: MealieMobile
+        XCODE_WORKSPACE: ios/Mealies.xcworkspace
+        XCODE_SCHEME: Mealies
         ENTERPRISE_REPOSITORY: https://repo.maven.apache.org/maven2
     scripts:
       - name: Install dependencies and generate the iOS project
@@ -112,19 +112,19 @@ workflows:
         script: |
           #!/usr/bin/env bash
           set -euo pipefail
-          plist=ios/MealieMobile/Info.plist
+          plist=ios/Mealies/Info.plist
           test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")" = false
           # expo-widgets: the app declares Live Activities and the extension target exists.
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$plist")" = true
-          grep -q ExpoWidgetsTarget ios/MealieMobile.xcodeproj/project.pbxproj
-          grep -q MealieNotificationService ios/MealieMobile.xcodeproj/project.pbxproj
+          grep -q ExpoWidgetsTarget ios/Mealies.xcodeproj/project.pbxproj
+          grep -q MealieNotificationService ios/Mealies.xcodeproj/project.pbxproj
           for key in NSFaceIDUsageDescription NSMicrophoneUsageDescription; do
             if /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null 2>&1; then
               echo "Unexpected $key in $plist" >&2
               exit 1
             fi
           done
-          test -s ios/MealieMobile/PrivacyInfo.xcprivacy
+          test -s ios/Mealies/PrivacyInfo.xcprivacy
       - name: Install App Store profiles for the app and both extensions
         # Push + App Groups for the app, App Groups for ExpoWidgetsTarget; stale profiles are recreated.
         script: bash scripts/codemagic-ios-profiles.sh
@@ -134,7 +134,7 @@ workflows:
         script: |
           #!/usr/bin/env bash
           set -euo pipefail
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/MealieMobile/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/Mealies/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/MealieNotificationService/Info.plist
       - name: Build the signed IPA
         script: |
@@ -152,7 +152,7 @@ workflows:
         submit_to_app_store: false
 
   ios-sideloadly:
-    name: Mealie Mobile IPA for Sideloadly
+    name: Mealie's IPA for Sideloadly
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
@@ -174,19 +174,19 @@ workflows:
           #!/usr/bin/env bash
           set -euo pipefail
           derived_data="$CM_BUILD_DIR/build/ios-derived-data"
-          xcodebuild -workspace ios/MealieMobile.xcworkspace \
-            -scheme MealieMobile -configuration Release \
+          xcodebuild -workspace ios/Mealies.xcworkspace \
+            -scheme Mealies -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO build
 
-          app="$derived_data/Build/Products/Release-iphoneos/MealieMobile.app"
+          app="$derived_data/Build/Products/Release-iphoneos/Mealies.app"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
           xcrun lipo "$app/$executable" -verify_arch arm64
           test -s "$app/main.jsbundle"
           mkdir -p build/ipa/Payload
-          ditto "$app" build/ipa/Payload/MealieMobile.app
-          ditto -c -k --keepParent build/ipa/Payload build/Mealie-Mobile.ipa
-          unzip -tq build/Mealie-Mobile.ipa
-          python3 scripts/check-ios-sdk.py build/Mealie-Mobile.ipa
+          ditto "$app" build/ipa/Payload/Mealies.app
+          ditto -c -k --keepParent build/ipa/Payload build/Mealies.ipa
+          unzip -tq build/Mealies.ipa
+          python3 scripts/check-ios-sdk.py build/Mealies.ipa
     artifacts:
-      - build/Mealie-Mobile.ipa
+      - build/Mealies.ipa

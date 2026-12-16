@@ -978,7 +978,7 @@
     "findWithCount": "Find ({{count}})"
   },
   "connect": {
-    "title": "Mealie Mobile",
+    "title": "Mealie's",
     "usernameLabel": "Username",
     "usernamePlaceholder": "your username",
     "passwordLabel": "Password",
@@ -1435,9 +1435,9 @@
     "activityChannel": "Cooking mode",
     "alarmChannel": "Kitchen timer",
     "deniedTitle": "Timer alerts are off",
-    "deniedBody": "Your timer will keep counting, but it cannot ring while notifications are turned off for Mealie Mobile.",
+    "deniedBody": "Your timer will keep counting, but it cannot ring while notifications are turned off for Mealie's.",
     "exactTitle": "Timer may ring late",
-    "exactBody": "Without exact alarms, Android can delay the timer alert by a few minutes while the phone sleeps. Allow alarms for Mealie Mobile to ring on time.",
+    "exactBody": "Without exact alarms, Android can delay the timer alert by a few minutes while the phone sleeps. Allow alarms for Mealie's to ring on time.",
     "openSettings": "Open settings",
     "later": "Not now",
     "dismiss": "Dismiss"

@@ -1,4 +1,4 @@
-# Direction visuelle de Mealie Mobile
+# Direction visuelle de Mealie's
 
 Direction retenue à partir d'une référence visuelle et des conventions Apple / mobile.
 

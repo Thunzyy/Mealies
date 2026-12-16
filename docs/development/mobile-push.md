@@ -1,6 +1,6 @@
 # Household push notifications
 
-Members of a Mealie household get a notification when another member adds a shopping item, a recipe, a meal and so on from Mealie Mobile. Each phone chooses which events it receives in **Settings → Notifications**.
+Members of a Mealie household get a notification when another member adds a shopping item, a recipe, a meal and so on from Mealie's. Each phone chooses which events it receives in **Settings → Notifications**.
 
 ## Flow
 

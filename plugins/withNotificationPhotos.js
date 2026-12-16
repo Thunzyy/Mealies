@@ -23,7 +23,7 @@ module.exports = function withNotificationPhotos(config) {
     fs.copyFileSync(source('NotificationService.swift'), swift);
     fs.writeFileSync(path.join(folder, targetName + '.entitlements'), plist.build({}));
     fs.writeFileSync(path.join(folder, 'Info.plist'), plist.build({
-      CFBundleDisplayName: 'Mealie Mobile Photos',
+      CFBundleDisplayName: "Mealie's Photos",
       CFBundleVersion: '$(CURRENT_PROJECT_VERSION)',
       CFBundleShortVersionString: '$(MARKETING_VERSION)',
       NSExtension: {

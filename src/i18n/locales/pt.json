@@ -595,7 +595,7 @@
     "pickUnitTitle": "Escolher uma unidade"
   },
   "connect": {
-    "title": "Mealie Mobile",
+    "title": "Mealie's",
     "usernameLabel": "Nome de usuário",
     "usernamePlaceholder": "seu nome de usuário",
     "passwordLabel": "Senha",
@@ -927,9 +927,9 @@
     "activityChannel": "Modo cozinha",
     "alarmChannel": "Temporizador de cozinha",
     "deniedTitle": "Alertas do temporizador desligados",
-    "deniedBody": "O temporizador continua a contar, mas não pode tocar enquanto as notificações do Mealie Mobile estiverem desligadas.",
+    "deniedBody": "O temporizador continua a contar, mas não pode tocar enquanto as notificações do Mealie's estiverem desligadas.",
     "exactTitle": "O temporizador pode tocar atrasado",
-    "exactBody": "Sem alarmes exatos, o Android pode atrasar o alerta alguns minutos enquanto o telefone está em repouso. Permita alarmes para o Mealie Mobile para tocar na hora certa.",
+    "exactBody": "Sem alarmes exatos, o Android pode atrasar o alerta alguns minutos enquanto o telefone está em repouso. Permita alarmes para o Mealie's para tocar na hora certa.",
     "openSettings": "Abrir definições",
     "later": "Agora não",
     "dismiss": "Remover"

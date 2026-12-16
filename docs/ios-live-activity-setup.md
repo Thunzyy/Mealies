@@ -34,4 +34,4 @@ Un profil créé avant l'activation de l'App Group n'a pas le bon droit : il est
 - La Live Activity n'existe pas dans Expo Go : il faut l'app compilée (TestFlight).
 - L'IPA Sideloadly continue de se construire, mais la Live Activity n'y est pas garantie (re-signature de l'extension et de l'App Group par un compte gratuit).
 - Dynamic Island : iPhone 14 Pro et suivants. Les autres iPhone affichent la Live Activity sur l'écran verrouillé seulement.
-- Réglages iOS → Mealie Mobile → **Activités en direct** doit rester activé.
+- Réglages iOS → Mealie's → **Activités en direct** doit rester activé.

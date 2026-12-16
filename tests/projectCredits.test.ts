@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PROJECT_AUTHOR, PROJECT_AUTHOR_URL, PROJECT_REPOSITORY_URL } from '../src/lib/legal';
 
 test('Settings credit the author with a heart and link to the GitHub project to star it', () => {
-  assert.equal(PROJECT_REPOSITORY_URL, 'https://github.com/Thunzyy/mealie-mobile');
+  assert.equal(PROJECT_REPOSITORY_URL, 'https://github.com/Thunzyy/Mealies');
   assert.equal(PROJECT_AUTHOR, 'Thunzyy');
   // The name itself opens the author's GitHub profile.
   assert.equal(PROJECT_AUTHOR_URL, 'https://github.com/Thunzyy');

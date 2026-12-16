@@ -433,7 +433,7 @@
     "pickUnitTitle": "选择单位"
   },
   "connect": {
-    "title": "Mealie Mobile",
+    "title": "Mealie's",
     "usernameLabel": "用户名",
     "usernamePlaceholder": "您的用户名",
     "passwordLabel": "密码",
@@ -503,7 +503,7 @@
   "guide": {
     "headerTitle": "快速指南",
     "close": "关闭",
-    "intro": "简要提醒 Mealie Mobile 能做什么——跳转到某个部分，或者浏览全部内容。",
+    "intro": "简要提醒 Mealie's 能做什么——跳转到某个部分，或者浏览全部内容。",
     "recipes": {
       "title": "食谱",
       "tips": [
@@ -566,9 +566,9 @@
     "activityChannel": "烹饪模式",
     "alarmChannel": "厨房计时器",
     "deniedTitle": "计时器提醒已关闭",
-    "deniedBody": "计时器会继续计时，但在 Mealie Mobile 的通知关闭期间无法响铃。",
+    "deniedBody": "计时器会继续计时，但在 Mealie's 的通知关闭期间无法响铃。",
     "exactTitle": "计时器可能会延迟响铃",
-    "exactBody": "如果没有精确闹钟，手机休眠时 Android 可能会将提醒延迟几分钟。请允许 Mealie Mobile 使用闹钟，以便准时响铃。",
+    "exactBody": "如果没有精确闹钟，手机休眠时 Android 可能会将提醒延迟几分钟。请允许 Mealie's 使用闹钟，以便准时响铃。",
     "openSettings": "打开设置",
     "later": "以后再说",
     "dismiss": "移除"
