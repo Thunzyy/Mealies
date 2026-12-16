@@ -33,8 +33,10 @@ module.exports = function withNotificationPhotos(config) {
     }));
     return mod;
   }]);
+  // INFOPLIST_FILE already points to this target's plist. Adding the basename to
+  // the group makes node-xcode reuse the widget's Info.plist reference.
   config = withTarget(config, { targetName, bundleIdentifier, deploymentTarget: config.ios.deploymentTarget ?? '16.4',
-    appleTeamId: config.ios.appleTeamId, getFileUris: () => [swift, path.join(folder, 'Info.plist')] });
+    appleTeamId: config.ios.appleTeamId, getFileUris: () => [swift] });
 
   config = withDangerousMod(config, ['android', mod => {
     const dir = path.join(mod.modRequest.platformProjectRoot, 'app/src/main/java/mealie/notifications');
