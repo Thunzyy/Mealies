@@ -86,8 +86,10 @@ test('recipe title has its own centered line, categories precede stars and both 
     const buttons = detail.slice(start, detail.indexOf('</View>', start));
     assert.match(buttons, /\{headerActions\}/);
   }
+  assert.match(detail, /actionCapsule: \{[^}]*backgroundColor: colors\.primary/);
+  assert.match(read('src/components/ActionButton.tsx'), /onPrimary \|\| filled \? colors\.textInverse/);
   const capsule = detail.slice(detail.indexOf('const headerActions'), detail.indexOf('const closeActions'));
-  assert.match(capsule, /styles.actionCapsule[\s\S]*appearance="onPhoto" icon="heart"[\s\S]*appearance="onPhoto" icon="more"[\s\S]*onPress=\{openActions\}/);
+  assert.match(capsule, /styles.actionCapsule[\s\S]*appearance="onPrimary" icon="heart"[\s\S]*appearance="onPrimary" icon="more"[\s\S]*onPress=\{openActions\}/);
   assert.match(detail, /label=\{t\('recipeHeader.cook'\)\} onPress=\{\(\) => openCooking\(false, 0\)\}/);
 });
 

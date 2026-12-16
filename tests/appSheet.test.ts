@@ -128,7 +128,7 @@ test('one close button everywhere a window closes', () => {
 test('buttons, sheet groups, fields and segments follow Norish: raised thumb, sand, hairlines', () => {
   const button = readFileSync('src/components/ActionButton.tsx', 'utf8');
   assert.match(button, /paddingHorizontal: 16, paddingVertical: 10, borderRadius: corners\.pill, gap: 7, \.\.\.thumbSurface\(colors\)/);
-  assert.match(button, /size=\{onPhoto \? 24 : compact \? 20 : 17\}/, 'photo, compact and pill icon sizes');
+  assert.match(button, /size=\{onPrimary \? 24 : compact \? 20 : 17\}/, 'on-primary, compact and pill icon sizes');
   assert.match(readFileSync('src/theme/tokens.ts', 'utf8'), /pressScale: 0\.96/, 'Norish\'s press scale');
   assert.match(button, /selected: \{ backgroundColor: colors\.primaryLight, borderWidth: 1\.5, borderColor: colors\.outline \}/, 'selection keeps an outline');
   const card = readFileSync('src/components/norish/Card.tsx', 'utf8');

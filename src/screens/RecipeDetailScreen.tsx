@@ -799,10 +799,10 @@ export default function RecipeDetailScreen({ navigation, route }: Props) {
     { icon: 'trash', label: t('recipeDetail.deleteRecipeButton'), run: handleDelete },
   ] as const;
   const headerActions = <View style={styles.actionCapsule}>
-    <ActionButton compact appearance="onPhoto" icon="heart" selected={favorite}
+    <ActionButton compact appearance="onPrimary" icon="heart" selected={favorite}
       label={t(favorite ? 'recipeHeader.removeFavorite' : 'recipeHeader.addFavorite')}
       loading={favoriteBusy} onPress={() => { void handleFavorite(); }} />
-    <ActionButton compact appearance="onPhoto" icon="more" label={t('recipeDetail.actionsTitle')} onPress={openActions} />
+    <ActionButton compact appearance="onPrimary" icon="more" label={t('recipeDetail.actionsTitle')} onPress={openActions} />
   </View>;
   const closeActions = () => setShowActions(false);
 
@@ -1095,7 +1095,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   photoActions: { position: 'absolute', right: layout.screenInset },
   actionCapsule: {
     flexDirection: 'row', alignItems: 'center', borderRadius: corners.pill, gap: spacing.sm,
-    backgroundColor: 'rgba(24,19,17,0.82)',
+    backgroundColor: colors.primary,
     boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 6, color: colors.shadow }],
   },
 

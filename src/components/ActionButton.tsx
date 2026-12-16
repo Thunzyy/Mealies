@@ -21,7 +21,7 @@ interface Props {
   loading?: boolean;
   disabled?: boolean;
   tone?: 'default' | 'danger' | 'warning';
-  appearance?: 'pill' | 'row' | 'plain' | 'onPhoto';
+  appearance?: 'pill' | 'row' | 'plain' | 'onPrimary';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -32,9 +32,9 @@ export default function ActionButton({
 }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const onPhoto = compact && appearance === 'onPhoto';
-  const filled = primary && appearance !== 'plain' && !onPhoto;
-  const foreground = onPhoto ? colors.onPhoto : filled ? colors.textInverse : tone === 'danger' ? colors.error : tone === 'warning' ? colors.warning : selected ? colors.accentText : colors.textPrimary;
+  const onPrimary = compact && appearance === 'onPrimary';
+  const filled = primary && appearance !== 'plain' && !onPrimary;
+  const foreground = onPrimary || filled ? colors.textInverse : tone === 'danger' ? colors.error : tone === 'warning' ? colors.warning : selected ? colors.accentText : colors.textPrimary;
   return <Button
     variant={filled ? 'primary' : selected ? 'secondary' : 'tertiary'}
     isIconOnly={compact} isDisabled={disabled || loading} onPress={onPress}
@@ -47,19 +47,19 @@ export default function ActionButton({
       styles.button,
       appearance === 'row' && styles.row,
       compact && styles.compact,
-      selected && !onPhoto && styles.selected,
+      selected && !onPrimary && styles.selected,
       filled && styles.primary,
       filled && tone === 'danger' && styles.danger,
       filled && tone === 'warning' && styles.warning,
-      (appearance === 'plain' || onPhoto) && styles.plain,
+      (appearance === 'plain' || onPrimary) && styles.plain,
       style,
     ]}
   >
     {(() => {
       const spinner = loading ? <ActivityIndicator color={foreground} size="small" /> : null;
       // As Norish's icon button (20 pt in its circle) and pill button (17 pt before the label).
-      const iconGlyph = icon ? <AppIcon name={icon} filled={selected} size={onPhoto ? 24 : compact ? 20 : 17}
-        color={selected && !filled && !onPhoto && tone === 'default' ? colors.accentIcon : foreground} /> : null;
+      const iconGlyph = icon ? <AppIcon name={icon} filled={selected} size={onPrimary ? 24 : compact ? 20 : 17}
+        color={selected && !filled && !onPrimary && tone === 'default' ? colors.accentIcon : foreground} /> : null;
       if (compact) return spinner ?? leading ?? iconGlyph;
       const text = <Button.Label numberOfLines={labelLines} style={[styles.label, filled && styles.primaryLabel, { color: foreground }]}>{label}</Button.Label>;
       // `leading` sits before the label; with `iconAfter` the icon follows it, e.g. a tag's glyph then its cross.
