@@ -20,11 +20,14 @@
 
 Plan meals at home, check the shared list at the grocery store and follow a recipe at the stove. **Mealie's** connects directly to [Mealie](https://mealie.io) on Android and iPhone. Your recipes live on your own server, and edits sync through the Mealie API.
 
-<div align="center">
-
-https://github.com/user-attachments/assets/34c1e407-6db3-475f-8dfd-d8a3fe9121e7
-
-</div>
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/34c1e407-6db3-475f-8dfd-d8a3fe9121e7">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/tour-cover.webp" />
+      <img src="assets/readme/tour.webp" width="360" alt="Watch the 30-second Mealie's tour with sound" />
+    </picture>
+  </a>
+</p>
 
 ## Screenshots
 
@@ -62,6 +65,7 @@ The app keeps your Mealie token in your phone’s secure storage.
 | **Daily nutrition goals** | Set targets for calories, protein, carbs and fat. Compare each day’s planned meals with your targets and see where nutrition data is missing. You can also log your weight and follow your progress. |
 | **Random meal plans** | Keep the meals you’ve picked and shuffle the rest of the week. **Balance with my goals** uses recipe nutrition to find combinations that bring each day closer to your targets. Enable **Double portions** to let the planner suggest a second serving when it helps. |
 | **Nutrition estimates** | When a recipe has no nutrition data, estimate values per serving from ingredients matched to the Ciqual food database. Review the estimates in the recipe editor before saving. |
+| **AI-generated recipe images** | Generate an image of the finished dish or an individual cooking step in the recipe editor. Preview it, try again or add it to your recipe. You can also generate a cover automatically for new recipes without a photo. |
 | **Shared shopping** | Choose a default list and see who added each item. Drag one item or a whole selection onto a household member’s name to split up the shopping. |
 | **Cooking timers** | Start a timer from a recipe step. Follow the current step and countdown on your iPhone’s Lock Screen or Dynamic Island, or in an ongoing Android notification. |
 | **Home screen widgets** | Check your next meal, today’s menu or how many calories you have left to plan without opening the app. |
