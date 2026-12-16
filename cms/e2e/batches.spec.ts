@@ -16,13 +16,13 @@ test('bulk button persists its queue, model selection, AI decisions and images a
   // Local fixture provider announces its supported model; no production settings change.
   const claim=()=>api('/api/admin/contribution-batches/claim',{models:[{id:'gpt-6-luna',label:'GPT-6-Luna'}]});
   await claim();
-  await login(page);await page.getByRole('button',{name:'Réglages',exact:true}).click();
-  await page.getByLabel('Modèle d’analyse').selectOption('gpt-6-luna');
-  await page.getByLabel('Analyses par jour UTC').fill('500');await page.getByLabel('Demandes de génération par jour UTC').fill('50');
-  await page.getByRole('button',{name:'Enregistrer les réglages'}).click();await expect(page.getByRole('status')).toContainText('Réglages enregistrés');
-  await page.reload();await page.getByRole('button',{name:'Réglages',exact:true}).click();await expect(page.getByLabel('Modèle d’analyse')).toHaveValue('gpt-6-luna');
-  const stamp=Date.now(),first=`Tempeh lot ${stamp}`,second=`Tempeh alias ${stamp}`;
-  for(const name of [first,second])expect((await page.request.post('/api/contributions',{data:{name,language:'fr',consent:true}})).status()).toBe(202);
+  await login(page);
+  const current=await(await page.request.get('/api/admin/settings')).json();
+  const updated=await page.request.put('/api/admin/settings',{headers:{Origin:new URL(page.url()).origin},
+    data:{revision:current.revision,settings:{...current.settings,analysisRunner:'pc',imageRunner:'pc',analysisProvider:'codex',analysisModel:'gpt-6-luna'}}});
+  expect(updated.ok()).toBe(true);
+  const stamp=Date.now(),first=`Tempeh lot ${stamp}`,second=`Tempeh alias ${stamp}`,spam=`Annonce publicitaire ${stamp}`;
+  for(const name of [first,second,spam])expect((await page.request.post('/api/contributions',{data:{name,language:'fr',consent:true}})).status()).toBe(202);
   await page.getByRole('button',{name:'Contributions',exact:true}).click();await page.getByRole('button',{name:'Actualiser',exact:true}).click();
   const bulk=page.getByRole('button',{name:/Tout traiter avec l’IA/});await expect(bulk).toBeEnabled();await bulk.click();await expect(page.getByText('Traitement en cours',{exact:true})).toBeVisible();
   await page.reload();await page.getByRole('button',{name:'Contributions',exact:true}).click();await expect(page.getByText('Traitement en cours',{exact:true})).toBeVisible();
@@ -30,7 +30,7 @@ test('bulk button persists its queue, model selection, AI decisions and images a
   let entryId='';
   for(let count=0;count<150;count++) {
     const {job}=await claim();if(!job)break;expect(job.model).toBe('gpt-6-luna');
-    await processAnalysis({job,api,workspace:'unused',analyse:async()=>job.name===first?{action:'create',entryId:null,kind:'food',confidence:0.99,reason:'Nouvel ingrédient de test.',names:{fr:first,en:`Tempeh batch ${stamp}`,de:`Tempeh Charge ${stamp}`}}:job.name===second?{action:'link',entryId,kind:'food',confidence:0.99,reason:'Même ingrédient, autre nom.',names:{fr:'',en:'',de:''}}:{action:'review',entryId:null,kind:'food',confidence:0.1,reason:'Ancienne fixture conservée pour examen manuel.',names:{fr:'',en:'',de:''}}});
+    await processAnalysis({job,api,workspace:'unused',analyse:async()=>job.name===spam?{action:'reject',entryId:null,kind:'food',confidence:0.99,reason:'Publicité sans rapport avec la cuisine.',names:{fr:'',en:'',de:''}}:job.name===first?{action:'create',entryId:null,kind:'food',confidence:0.99,reason:'Nouvel ingrédient de test.',names:{fr:first,en:`Tempeh batch ${stamp}`,de:`Tempeh Charge ${stamp}`}}:job.name===second?{action:'link',entryId,kind:'food',confidence:0.99,reason:'Même ingrédient, autre nom.',names:{fr:'',en:'',de:''}}:{action:'review',entryId:null,kind:'food',confidence:0.1,reason:'Ancienne fixture conservée pour examen manuel.',names:{fr:'',en:'',de:''}}});
     if(job.name===first){const records=await(await page.request.get('/api/admin/entries',{headers:admin})).json();entryId=records.entries.find((row:{entry:{id:string;translations:{fr?:{label:string}}}})=>row.entry.translations.fr?.label===first).entry.id;}
   }
   expect(entryId).not.toBe('');
@@ -38,7 +38,12 @@ test('bulk button persists its queue, model selection, AI decisions and images a
   await processJob({job,api,workspace:'unused',generate:async()=>readFileSync('../assets/catalogue/flour.png')});
   await claim();await claim();
   await expect(page.getByText('Traitement terminé',{exact:true})).toBeVisible({timeout:12000});
-  await page.locator('.batch-results summary').click();await expect(page.locator('.batch-results')).toContainText('Fiche créée');await expect(page.locator('.batch-results')).toContainText('Rattachée à une fiche');
-  const saved=await(await page.request.get('/api/admin/entries',{headers:admin})).json();const record=saved.entries.find((row:{entry:{id:string}})=>row.entry.id===entryId);expect(record.entry.status).toBe('draft');expect(record.entry.image).toBeTruthy();expect(record.entry.translations.fr.aliases).toContain(second);
+  await page.locator('.batch-results summary').click();await expect(page.locator('.batch-results')).toContainText('Fiche créée');await expect(page.locator('.batch-results')).toContainText('Ajoutée en alias');
+  await expect(page.locator('.batch-results')).toContainText('Rejetée par l’IA');
+  await expect(page.locator('.batch-summary')).toContainText('2 demandes publiées');
+  await expect(page.locator('.batch-summary')).toContainText('1 rejetée');
+  const catalogue=await(await page.request.get('/api/catalogue')).json();
+  expect(catalogue.entries.find((row:{id:string})=>row.id===entryId).translations.fr.aliases).toContain(second);
+  const saved=await(await page.request.get('/api/admin/entries',{headers:admin})).json();const record=saved.entries.find((row:{entry:{id:string}})=>row.entry.id===entryId);expect(record.entry.status).toBe('ready');expect(record.entry.image).toBeTruthy();expect(record.entry.translations.fr.aliases).toContain(second);
   await page.screenshot({path:'../.local-data/cms-batch-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'../.local-data/cms-batch-mobile.png',fullPage:true});
 });

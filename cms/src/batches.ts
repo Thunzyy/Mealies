@@ -1,3 +1,4 @@
+import { publishBatchEntry } from './publication';
 import { z } from 'zod';
 import { catalogueNameNormalizer, entrySchema, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
 import { analysisDecisionSchema, availableModelsSchema, type AnalysisDecision } from './analysis-contract';
@@ -94,6 +95,22 @@ async function review(db:D1Database,item:AnalysisItem,reason:string) {
   return result.meta.changes?json({review:true}):json({error:'Analyse interrompue.'},409);
 }
 
+async function reject(db:D1Database,item:AnalysisItem,reason:string) {
+  const timestamp=now();
+  const result=await db.batch([
+    db.prepare(`UPDATE contribution_batch_items SET status='rejected',decision='reject',reason=?
+      WHERE batch_id=? AND contribution_id=? AND status='analyzing' AND lease_token=? AND lease_expires_at>?
+      AND EXISTS(SELECT 1 FROM contribution_batches WHERE id=? AND status='running')
+      AND EXISTS(SELECT 1 FROM catalogue_state WHERE id=1 AND draft_revision=?)
+      AND EXISTS(SELECT 1 FROM contributions WHERE id=? AND status='pending' AND entry_id IS NULL)
+      AND NOT EXISTS(SELECT 1 FROM contribution_photos WHERE contribution_id=? AND status IN ('uploading','pending'))`)
+      .bind(reason,item.batch_id,item.contribution_id,item.lease_token,timestamp,item.batch_id,item.catalogue_revision,item.contribution_id,item.contribution_id),
+    db.prepare("UPDATE contributions SET status='rejected',resolved_at=NULL WHERE id=? AND changes()>0").bind(item.contribution_id),
+    db.prepare("INSERT INTO audit(actor,action,entity_id,created_at) SELECT 'automation','contribution_reject',?,? WHERE changes()>0").bind(String(item.contribution_id),timestamp),
+  ]);
+  return result[0].meta.changes?json({rejected:true}):json({error:'Demande modifiée ou traitement interrompu.'},409);
+}
+
 /** Applies a validated decision under the item's lease: 200 when applied or sent to review, 409 when the lease or catalogue moved. */
 export async function completeAnalysis(db:D1Database,item:AnalysisItem,decision:AnalysisDecision):Promise<Response> {
   if(decision.action==='review'||decision.confidence<0.9)return review(db,item,decision.reason);
@@ -107,14 +124,17 @@ export async function completeAnalysis(db:D1Database,item:AnalysisItem,decision:
   const requested=normalize(item.name);
   const proposed=decision.action==='create'?[requested,...Object.values(decision.names).filter(Boolean).map(normalize)]:[requested];
   const matches=originals.filter(value=>names(value.entry).some(name=>proposed.includes(name)));
+  if(decision.action==='reject') {
+    if(decision.confidence<0.95||decision.entryId!==null||matches.length)return review(db,item,'Rejet à vérifier. '+decision.reason);
+    return reject(db,item,decision.reason);
+  }
   if(matches.length>1)return review(db,item,'Plusieurs fiches correspondent aux noms proposés. Choisissez le rattachement.');
   const target=decision.action==='link'?originals.find(value=>value.entry.id===decision.entryId):matches[0];
   if(decision.action==='link'&&(!target||(matches[0]&&matches[0].entry.id!==target.entry.id)))return review(db,item,'La fiche proposée est absente ou un nom appartient déjà à une autre fiche.');
   let entry:CatalogueEntry;
   if(target) {
     entry=structuredClone(target.entry);
-    // A synonym or variant reuses the subject and its image, so a published entry stays
-    // published; the alias ships with the next manual publication.
+    // Reuse the illustration without promoting an existing unreviewed draft.
     if(!names(entry).includes(requested)) {
       const translation=entry.translations[item.language];
       if(translation)translation.aliases.push(item.name);
@@ -139,7 +159,7 @@ export async function completeAnalysis(db:D1Database,item:AnalysisItem,decision:
   // contribution state and catalogue snapshot must all still match.
   const result=await db.batch([
     db.prepare("UPDATE contribution_batch_items SET status='applied',decision=?,reason=?,image_status=? WHERE batch_id=? AND contribution_id=? AND status='analyzing' AND lease_token=? AND lease_expires_at>? AND EXISTS(SELECT 1 FROM contribution_batches WHERE id=? AND status='running') AND EXISTS(SELECT 1 FROM contributions WHERE id=? AND status='pending') AND NOT EXISTS(SELECT 1 FROM contribution_photos p WHERE p.contribution_id=contribution_batch_items.contribution_id AND p.status IN ('uploading','pending')) AND EXISTS(SELECT 1 FROM catalogue_state WHERE id=1 AND draft_revision=?) AND ((?=0 AND NOT EXISTS(SELECT 1 FROM entries WHERE id=?)) OR EXISTS(SELECT 1 FROM entries WHERE id=? AND revision=?))")
-      .bind(action,decision.reason,entry.image?'ready':'waiting',item.batch_id,item.contribution_id,item.lease_token,timestamp,item.batch_id,item.contribution_id,item.catalogue_revision,revision,entry.id,entry.id,revision),
+      .bind(action,decision.reason,entry.image?(entry.status==='ready'?'ready':'review'):'waiting',item.batch_id,item.contribution_id,item.lease_token,timestamp,item.batch_id,item.contribution_id,item.catalogue_revision,revision,entry.id,entry.id,revision),
     db.prepare('INSERT INTO entries(id,revision,document,updated_at) SELECT ?,1,?,? WHERE changes()>0 ON CONFLICT(id) DO UPDATE SET document=excluded.document,revision=entries.revision+?,updated_at=CASE WHEN ?=1 THEN excluded.updated_at ELSE entries.updated_at END')
       .bind(entry.id,JSON.stringify(entry),timestamp,Number(changed),Number(changed)),
     db.prepare('UPDATE catalogue_state SET draft_revision=draft_revision+? WHERE id=1 AND changes()>0').bind(Number(changed)),
@@ -150,6 +170,9 @@ export async function completeAnalysis(db:D1Database,item:AnalysisItem,decision:
     // attached to that same revision; ordinary manual edits still invalidate it.
     db.prepare("UPDATE generation_jobs SET entry_revision=? WHERE changes()>0 AND entry_id=? AND entry_revision=? AND status='pending'").bind(revision+Number(changed),entry.id,revision),
   ]);
+  if(result[0].meta.changes && target && entry.image && entry.status==='ready') {
+    await publishBatchEntry(db,{batchId:item.batch_id,entryId:entry.id,revision:revision+Number(changed)},target.entry);
+  }
   return result[0].meta.changes?json({applied:true,entryId:entry.id,decision:action}):json({error:'Demande modifiée ou traitement interrompu.'},409);
 }
 

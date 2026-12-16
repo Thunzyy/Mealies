@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyMigrations } from './migrations';
 import { Miniflare,convertV4MiniflareOptions } from 'miniflare';
+import { publish, type StateRow } from '../src/publication';
 import { batchRoutes } from '../src/batches';
 import { defaultSettings,generationRoutes } from '../src/generation';
-import { normalizeCatalogueName } from '../../shared/catalogue-contract/contract';
+import { entrySchema, normalizeCatalogueName } from '../../shared/catalogue-contract/contract';
 
 async function setup() {
   const runtime=new Miniflare(convertV4MiniflareOptions({modules:true,script:'export default{fetch(){return new Response("test")}}',d1Databases:['DB'],compatibilityDate:'2026-10-29'}));
@@ -84,21 +85,26 @@ test('bulk snapshot includes every pending page, single active batch and exclusi
 test('a variant linked to a published illustrated entry stays published and never queues a new image',async()=>{
   const t=await setup();try {
     const image={hash:'b'.repeat(64),provenance:'ai',source:'Codex',license:'Generated'};
-    const onion={id:'onion',kind:'food',status:'ready',image,translations:{fr:{label:'Oignon',aliases:[]}}};
+    const onion={id:'onion',kind:'food',status:'ready',image,translations:{fr:{label:'Oignon',aliases:[]}}} as const;
     await t.db.prepare('INSERT INTO entries(id,revision,document,updated_at) VALUES(?,1,?,?)').bind(onion.id,JSON.stringify(onion),new Date().toISOString()).run();
+    await t.db.prepare('INSERT INTO media(hash,width,height,size,created_at,uploaded) VALUES(?,512,512,100,?,1)').bind(image.hash,new Date().toISOString()).run();
+    const state=await t.db.prepare('SELECT * FROM catalogue_state').first<StateRow>();
+    await publish({DB:t.db},[entrySchema.parse(onion)],state!,'admin');
     await t.add('oignon nouveau');await t.call('','POST');
     const job=await t.claim();
     assert.equal((await t.finish(job,{...link('onion'),reason:'Variété du même ingrédient.'})).status,200);
     const saved=JSON.parse((await t.db.prepare('SELECT document FROM entries WHERE id=?').bind('onion').first<any>()).document);
     assert.equal(saved.status,'ready');assert.deepEqual(saved.translations.fr.aliases,['oignon nouveau']);assert.equal(saved.image.hash,image.hash);
     const item=await t.db.prepare('SELECT decision,image_status,entry_id FROM contribution_batch_items').first<any>();
-    assert.deepEqual({...item},{decision:'link',image_status:'ready',entry_id:'onion'});
+    assert.deepEqual({...item},{decision:'link',image_status:'published',entry_id:'onion'});
+    const live=await t.db.prepare('SELECT document FROM snapshots WHERE revision=2').first<{document:string}>();
+    assert.deepEqual(JSON.parse(live!.document).entries[0].translations.fr.aliases,['oignon nouveau']);
     await t.claim();
     assert.equal((await t.db.prepare('SELECT COUNT(*) AS n FROM generation_jobs').first<any>()).n,0);
   }finally{await t.runtime.dispose();}
 });
 
-test('AI create/link decisions preserve multilingual identity, existing images and pending generations without publishing',async()=>{
+test('AI create/link decisions preserve multilingual identity, existing images and pending generations and publish the finished batch',async()=>{
   const t=await setup();try {
     await t.add('Farine');await t.add('Weizenmehl','de');await t.add('Flour','en');
     await t.call('','POST');
@@ -112,16 +118,23 @@ test('AI create/link decisions preserve multilingual identity, existing images a
     const queued=await t.db.prepare('SELECT * FROM generation_jobs').first<any>();assert.equal(queued.entry_revision,2);
     const three=await t.claim();assert.equal((await t.finish(three,create)).status,200); // even mistaken create becomes exact existing link
     assert.equal((await t.db.prepare('SELECT COUNT(*) AS n FROM entries').first<any>()).n,1);
+    // An unrelated entry saved in the admin UI must stay outside the batch snapshot.
+    await t.db.prepare('INSERT INTO entries VALUES(?,1,?,?)').bind('untouched',JSON.stringify({id:'untouched',kind:'tool',status:'draft',image:null,translations:{fr:{label:'Pince',aliases:[]}}}),'old').run();
     const image={hash:'a'.repeat(64),provenance:'ai',source:'Codex',license:'Generated'};
     await t.db.prepare('INSERT INTO media(hash,width,height,size,created_at,uploaded) VALUES(?,32,32,100,?,1)').bind(image.hash,new Date().toISOString()).run();
     const completed=await generationRoutes(new Request(`http://local/api/admin/generations/${queued.id}`,{method:'PATCH',body:JSON.stringify({action:'complete',image})}),t.db,'automation',{localExecutor:false});assert.equal(completed?.status,200);
     await t.claim();await t.claim(); // attaches reused image and reconciles finished batch
   // SAFETY: This test reads the known JSON response produced by batchRoutes; the following assertions verify its contents.
     const result=await(await t.call()).json() as any;
-    assert.equal(result.batch.status,'completed');assert.equal(result.counts.applied,3);assert.equal(result.images.ready,3);
+    assert.equal(result.batch.status,'completed');assert.equal(result.counts.applied,3);assert.equal(result.images.published,3);
     assert.equal((await t.db.prepare('SELECT COUNT(*) AS n FROM generation_jobs').first<any>()).n,1);
-    assert.equal((await t.db.prepare('SELECT publication_revision FROM catalogue_state').first<any>()).publication_revision,0);
-    assert.equal(JSON.parse((await t.db.prepare('SELECT document FROM entries').first<any>()).document).status,'draft');
+    assert.equal((await t.db.prepare('SELECT publication_revision FROM catalogue_state').first<any>()).publication_revision,1);
+    assert.equal(JSON.parse((await t.db.prepare('SELECT document FROM entries').first<any>()).document).status,'ready');
+    const snapshot=JSON.parse((await t.db.prepare('SELECT document FROM snapshots').first<any>()).document);
+    assert.equal(snapshot.entries.length,1);
+    assert.equal(snapshot.entries[0].image.hash,image.hash);
+    assert.deepEqual(snapshot.entries[0].translations.de.aliases,['Weizenmehl']);
+    assert.equal((await t.db.prepare('SELECT published FROM media').first<any>()).published,1);
   }finally{await t.runtime.dispose();}
 });
 
@@ -167,5 +180,52 @@ test('images have no daily cap, errors require explicit retry and expiry is resp
     assert.equal((await t.finish(expired,create)).status,409);await t.claim();
     // SAFETY: batchRoutes returns the response contract asserted below.
     assert.equal((await(await t.call()).json() as any).counts.failed,1);
+  }finally{await t.runtime.dispose();}
+});
+
+test('automatic rejection is explicit, guarded, audited and never creates an image job',async()=>{
+  const t=await setup();try {
+    for(const name of ['Offre promotionnelle','Nom incertain','Autre type','Nom connu','Annuler'])await t.add(name);
+    await t.db.prepare('INSERT INTO entries VALUES(?,1,?,?)').bind('known',JSON.stringify({id:'known',kind:'food',status:'draft',image:null,translations:{fr:{label:'Nom connu',aliases:[]}}}),'old').run();
+    await t.call('','POST');
+    const reject={...link(''),action:'reject',entryId:null,reason:'Publicité sans rapport avec la cuisine.'};
+    const first=await t.claim();
+    assert.deepEqual(await (await t.finish(first,reject)).json(),{rejected:true});
+    assert.equal((await t.finish(first,reject)).status,409);
+    for(const decision of [{...reject,confidence:0.92},{...reject,kind:'tool'},reject])
+      assert.deepEqual(await (await t.finish(await t.claim(),decision)).json(),{review:true});
+    const last=await t.claim();
+    await t.call('/'+last.batch_id,'PATCH',{action:'cancel'});
+    assert.equal((await t.finish(last,reject)).status,409);
+    assert.equal((await t.db.prepare("SELECT COUNT(*) FROM contributions WHERE status='rejected'").first('COUNT(*)')),1);
+    assert.equal((await t.db.prepare("SELECT COUNT(*) FROM audit WHERE action='contribution_reject'").first('COUNT(*)')),1);
+    assert.equal((await t.db.prepare("SELECT COUNT(*) FROM generation_jobs").first('COUNT(*)')),0);
+    const results=await (await t.call()).json() as any;
+    assert.equal(results.counts.rejected,1);
+    assert.equal(results.items[0].reason,reject.reason);
+  }finally{await t.runtime.dispose();}
+});
+
+test('an image in an existing manual draft cannot be published by linking a name',async()=>{
+  const t=await setup();try {
+    const image={hash:'c'.repeat(64),provenance:'ai',source:'Codex',license:'Generated'};
+    const entry={id:'pear',kind:'food',status:'draft',image,translations:{fr:{label:'Poire',aliases:[]}}};
+    await t.db.prepare('INSERT INTO entries VALUES(?,1,?,?)').bind(entry.id,JSON.stringify(entry),'old').run();
+    await t.add('Poires');await t.call('','POST');
+    assert.equal((await t.finish(await t.claim(),link('pear'))).status,200);
+    assert.equal(await t.db.prepare('SELECT image_status FROM contribution_batch_items').first('image_status'),'review');
+    assert.equal(await t.db.prepare('SELECT count(*) AS n FROM snapshots').first('n'),0);
+  }finally{await t.runtime.dispose();}
+});
+
+test('a photo arriving during analysis prevents an automatic rejection',async()=>{
+  const t=await setup();try {
+    await t.add('Objet','fr','tool');await t.call('','POST');
+    const job=await t.claim();
+    await t.db.prepare("INSERT INTO contribution_photos(contribution_id,hash,object_key,size,width,height,status,created_at) VALUES(?,?,?,10,512,512,'pending',?)")
+      .bind(job.contribution_id,'a'.repeat(64),'photo','today').run();
+    assert.equal((await t.finish(job,{...link(''),action:'reject',entryId:null,kind:'tool'})).status,409);
+    assert.equal(await t.db.prepare('SELECT status FROM contributions').first('status'),'pending');
+    assert.equal(await t.db.prepare('SELECT status FROM contribution_photos').first('status'),'pending');
   }finally{await t.runtime.dispose();}
 });

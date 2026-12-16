@@ -1,6 +1,8 @@
 # Mealie catalogue CMS
 
-A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate, an administrator reviews the generated images and saves them, which publishes them, and the app downloads the published catalogue.
+A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate and downloads the published catalogue.
+
+**Process all with AI** publishes new entries after their generated images pass validation. It also publishes aliases for entries already in the public catalogue. The AI can reject clearly unrelated requests at 95% confidence or higher. Ambiguous names, user-submitted photos and existing draft illustrations stay available for manual review. Images requested individually remain drafts until an administrator saves them.
 
 You can run your own instance instead of using the public bank. The app and the CMS share only the contract in [`shared/catalogue-contract/`](../shared/catalogue-contract/); the CMS must not import from `src/` (enforced by `tests/codeBoundaries.test.ts` at the repository root).
 
@@ -120,7 +122,7 @@ Migration 0014 replaces the former relay tables with a single `executors` table;
 
 ### On a relay (`server` or `pc`)
 
-A relay polls the CMS for work, calls Codex, Claude Code, Grok Build or a provider API, and uploads the results as drafts. It opens no inbound port, and jobs wait while it is off. Relays that predate this setting keep working as `pc`. They still handle images, and they only receive Claude batches whose model starts with `claude-`.
+A relay polls the CMS for work, calls Codex, Claude Code, Grok Build or a provider API, and uploads the results. Update the relay to enable automatic rejection in bulk processing. It opens no inbound port, and jobs wait while it is off. Relays that predate this setting keep working as `pc`. They still handle images, and they only receive Claude batches whose model starts with `claude-`.
 
 On Windows, install Node.js 22+ and the Codex CLI for your Windows account. Run `codex login`.
 Open Settings → PC relay in the CMS and download the Windows ZIP. Extract it and run `Installer.cmd`.

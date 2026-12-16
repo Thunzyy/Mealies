@@ -428,3 +428,24 @@ test('each cron expression runs one step, as wrangler declares them', async () =
     assert.deepEqual(warnings, [['unknown cron trigger', '0 0 * * *']]);
   } finally { await t.runtime.dispose(); }
 });
+
+test('CMS runners reject unrelated requests and publish only completed batch images',async()=>{
+  const t=await setup();
+  try {
+    await t.settings({...imageSettings,analysisRunner:'cms',analysisProvider:'anthropic',analysisModel:'claude-sonnet-5-5'});
+    await t.key('anthropic',anthropicKey);
+    await t.key('openai',openaiKey);
+    await t.contribution('Spam');await t.contribution('Farine');
+    const batchId=await t.createBatch();
+    const reject={...decision,action:'reject',reason:'Publicité.',names:{fr:'',en:'',de:''}};
+    assert.equal(await runCmsAnalysis(t.env,recorder(anthropicReply(reject))),'done');
+    assert.equal((await t.item(batchId))!.status,'rejected');
+    assert.equal(await runCmsAnalysis(t.env,recorder(anthropicReply(decision))),'done');
+    assert.equal((await t.document('flour')).status,'draft');
+    assert.equal(await runCmsAnalysis(t.env,recorder(anthropicReply(decision))),'idle');
+    assert.equal(await runCmsImage(t.env,recorder(openaiReply)),'done');
+    assert.equal((await t.document('flour')).status,'ready');
+    const snapshot=await t.db.prepare('SELECT document FROM snapshots').first<{document:string}>();
+    assert.equal(JSON.parse(snapshot!.document).entries[0].id,'flour');
+  }finally{await t.runtime.dispose();}
+});

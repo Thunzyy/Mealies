@@ -1,3 +1,4 @@
+import { publishBatchEntry } from './publication';
 import { z } from 'zod';
 import { entrySchema, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
 import { modelSchema } from './analysis-contract';
@@ -70,7 +71,7 @@ export type ImageErrorCode = 'codex_failed' | 'provider_failed' | 'invalid_image
 export async function failImageJob(db: D1Database, jobId: string, leaseToken: string, errorCode: ImageErrorCode) {
   await db.prepare("UPDATE generation_jobs SET run_state='failed',error_code=? WHERE id=? AND status='pending' AND lease_token=?").bind(errorCode, jobId, leaseToken).run();
 }
-/** Attaches an uploaded AI image to the job's entry, which becomes a draft to review (a published entry keeps its published version meanwhile). False when the entry moved on or the lease is gone. */
+/** Attaches an uploaded AI image to the job's entry, then publishes only images requested by an AI batch. False when the entry moved on or the lease is gone. */
 export async function completeImageJob(db: D1Database, job: { id: string; entry_id: string; entry_revision: number }, leaseToken: string | null, image: NonNullable<CatalogueEntry['image']>, actor: string): Promise<boolean> {
   const timestamp = new Date().toISOString();
   // Compare-and-swap the entry and job together. A stale agent never overwrites a newer edit.
@@ -81,7 +82,10 @@ export async function completeImageJob(db: D1Database, job: { id: string; entry_
     db.prepare('UPDATE catalogue_state SET draft_revision=draft_revision+1 WHERE id=1 AND changes()>0'),
     db.prepare("INSERT INTO audit(actor,action,entity_id,created_at) SELECT ?,'generation',?,? WHERE changes()>0").bind(actor, job.id, timestamp),
   ]);
-  return result[0].meta.changes > 0;
+  if(!result[0].meta.changes)return false;
+  const batchId=await db.prepare('SELECT batch_id FROM generation_jobs WHERE id=?').bind(job.id).first<string>('batch_id');
+  if(batchId)await publishBatchEntry(db,{batchId,entryId:job.entry_id,revision:job.entry_revision+1});
+  return true;
 }
 /** HTTP executors: `server` or `pc`; a body without role is an old relay, so `pc`, protocol 1. */
 export const httpClaimantSchema = { role: z.enum(['server','pc']).default('pc'), protocol: z.literal(2).optional() };
