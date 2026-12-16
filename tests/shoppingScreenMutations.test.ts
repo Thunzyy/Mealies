@@ -24,6 +24,7 @@ function directSelection() {
     availableItems: [freeItem('one'), freeItem('two')],
     get selecting() { return state.active && activeSelection.current === context.selectionScope; },
     dispatchSelection: (action: Parameters<typeof shoppingSelectionReducer>[1]) => { state = shoppingSelectionReducer(state, action); },
+    edits: [] as string[], editQuantity: (item: ShoppingListItem) => { context.edits.push(item.id); },
     toggleItem: async (item: ShoppingListItem, options: ShoppingCheckedOptions) => { writes.push({ item, options }); },
     isShoppingItemAssignable, canReadShoppingChoice, readShoppingCollaboration, explainError: () => 'Synthetic failure',
     useCallback: <T,>(fn: T) => fn,
@@ -63,7 +64,7 @@ test('basic course mode collects unassigned articles without assigning them and 
   h.context.modeEpoch.current++;
   assert.equal(h.writes[1].options.isCurrent?.(), false);
   h.context.shoppingMode = false; h.handlers.pressItem(freeItem('two'));
-  assert.equal(h.writes.length, 3); assert.equal(h.writes[2].options.requireAssignment, false);
+  assert.equal(h.writes.length, 2); assert.deepEqual(h.context.edits, ['two']);
 });
 
 test('Assign selects assigned rows too, for a direct reassignment, and never puts them in the cart', () => {
@@ -300,32 +301,23 @@ test('blur, session change and leaving the mode invalidate an in-flight assignme
   }
 });
 
-test('shopping removal is cancellable, scoped and only submitted once', async () => {
+test('direct remove is scoped, skips stale rows and submits once without confirmation', async () => {
   const scope = {};
-  const item = { id: 'one' };
-  type Intent = { item: typeof item; scope: typeof scope } | null;
-  let removal: Intent = null;
+  const item = freeItem('one');
   const writes: string[] = [];
   const context = {
     t: String, Alert: { alert: () => assert.fail('unexpected alert') },
     selecting: false, mutationBusy: false, removing: { current: false }, mounted: { current: true },
     modeScope: scope, latestModeScope: { current: scope }, currentItems: { current: [item] },
-    screenFocused: () => true, get removal() { return removal; },
-    setRemoval(next: Intent | ((prev: Intent) => Intent)) {
-      removal = next && !('item' in next) ? next(removal) : next;
-    },
+    listId: 'list', screenFocused: () => true, setItemMenu: () => {},
     deleteItem: async (id: string) => { writes.push(id); },
   };
-  const handlers = callbacks('src/screens/ShoppingListDetailScreen.tsx', ['handleDelete', 'closeRemoval', 'confirmRemoval'], context);
-  handlers.handleDelete(item);
-  handlers.closeRemoval();
-  await handlers.confirmRemoval();
-  handlers.handleDelete(item);
+  const handlers = callbacks('src/screens/ShoppingListDetailScreen.tsx', ['handleDelete'], context);
   context.latestModeScope.current = {};
-  await handlers.confirmRemoval();
-  assert.equal(writes.length, 0);
+  await handlers.handleDelete(item);
   context.latestModeScope.current = scope;
-  await Promise.all([handlers.confirmRemoval(), handlers.confirmRemoval()]);
+  await handlers.handleDelete(freeItem('gone'));
+  assert.equal(writes.length, 0);
+  await Promise.all([handlers.handleDelete(item), handlers.handleDelete(item)]);
   assert.deepEqual(writes, ['one']);
-  assert.equal(context.removal, null);
 });

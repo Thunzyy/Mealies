@@ -25,7 +25,7 @@ test('usual articles, the foods most used by recipes with their count, then ever
 
 test('an added row shows its added state and cannot add the same article twice in one opening', () => {
   assert.match(sheet, /<IconCircle icon="basket" filled=\{done\}>/, 'an added article fills its basket, no check glyph');
-  assert.match(sheet, /selected=\{done\} busy=\{loading\} disabled=\{busy && !done\}/);
+  assert.match(sheet, /selected=\{done \|\| picked\} busy=\{loading\} disabled=\{busy && !done\}/);
   assert.match(sheet, /if \(!name\.trim\(\) \|\| busy \|\| pendingRef\.current \|\| added\.has\(key\)\) return;/);
 });
 
@@ -38,8 +38,17 @@ test('a leading number typed before an article is its quantity', () => {
   assert.deepEqual(splitLeadingQuantity(''), { name: '' });
 });
 
-test('Assign sits beside Exit shopping mode; In cart has its icon', () => {
-  const row = screen.slice(screen.indexOf('<View style={styles.listChoice}>'), screen.indexOf('{error && list &&'));
-  assert.match(row, /shopping\.assignAction/);
-  assert.match(screen, /group\.kind === 'cart' \? <AppIcon name="cart"/);
+test('choosing a suggestion or closing the keyboard never submits the draft', () => {
+  assert.match(sheet, /onSubmitEditing=\{Keyboard.dismiss\}/);
+  assert.match(sheet, /onPress: addTyped/);
+  const rows = sheet.slice(sheet.indexOf('const renderRow'));
+  assert.doesNotMatch(rows, /onAdd\(|addTyped\(/);
+  assert.match(rows, /changeField\(typed.quantity/);
+});
+
+test('cart and progress are exclusive to the active trip', () => {
+  assert.match(screen, /shoppingMode && total > 0 && <View style=\{styles.progress/);
+  assert.match(screen, /shopping\.assignAction/);
+  assert.doesNotMatch(screen, /<AppIcon name="cart"|checked-divider|checked-card/);
+  assert.match(screen, /shoppingMode && !selectionRow && !item.checked/);
 });

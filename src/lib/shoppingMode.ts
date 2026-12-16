@@ -44,3 +44,22 @@ export function groupShoppingModeItems(
   ];
   return groups.filter(group => group.count > 0);
 }
+
+/** Finish only the items in the cart at the tap, still checked in this list on reread.
+ * A concurrent addition or a row returned to the list must survive checkout. */
+export async function finishShoppingList(
+  listId: string,
+  snapshot: readonly ShoppingListItem[],
+  read: () => Promise<readonly ShoppingListItem[]>,
+  remove: (id: string) => Promise<void>,
+  isCurrent: () => boolean,
+) {
+  const inCart = (row: ShoppingListItem) => row.checked && row.shoppingListId === listId;
+  const ids = new Set(snapshot.filter(inCart).map(row => row.id));
+  if (!ids.size || !isCurrent()) return;
+  const fresh = await read();
+  for (const row of fresh) {
+    if (!isCurrent()) return;
+    if (inCart(row) && ids.delete(row.id)) await remove(row.id);
+  }
+}

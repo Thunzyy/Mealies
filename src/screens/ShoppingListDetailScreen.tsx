@@ -103,7 +103,7 @@ function ModeItemCard({ entry, carriedCount, children }: { entry: ShoppingDragIt
   );
 }
 
-// Reveal actions in sequence. Even a full swipe only opens the menu.
+// The opaque row uncovers fixed-size actions. Even a full swipe only opens the menu.
 function ShoppingSwipe({ name, enabled, onEdit, onAssign, onRemove, children, reduced }: {
   reduced: boolean; onAssign?: () => void;
   name: string; enabled: boolean; onEdit: () => void; onRemove: () => void; children: React.ReactNode;
@@ -135,41 +135,33 @@ function ShoppingSwipe({ name, enabled, onEdit, onAssign, onRemove, children, re
     transform: [{ translateX: offset.value }],
     borderRadius: Math.min(GROUP_RADIUS, -offset.value / 3),
   }));
-  const actionStyle = (fromRight: number) => {
-    'worklet';
-    const progress = Math.min(1, Math.max(0, -offset.value / reveal * count - fromRight));
-    return { opacity: progress > 0 ? 1 : 0, transform: [{ scale: reduced ? 1 : progress }] };
-  };
-  const editStyle = useAnimatedStyle(() => actionStyle(count - 1));
-  const assignStyle = useAnimatedStyle(() => actionStyle(1));
-  const removeStyle = useAnimatedStyle(() => actionStyle(0));
   return <View style={styles.swipeClip}>
     <View style={[styles.swipePanel, { width: reveal }]} pointerEvents={open ? 'auto' : 'none'}
       accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
-      <Animated.View style={[styles.swipeButton, editStyle]}>
+      <View style={styles.swipeButton}>
         <Pressable style={styles.swipeTarget} accessibilityRole="button"
           accessibilityLabel={t('shopping.editQuantity', { name })} onPress={() => { settle(false); onEdit(); }}>
           <View style={[styles.swipePill, styles.swipeEdit]}>
             <AppIcon name="pencil" size={20} color={colors.textInverse} />
           </View>
         </Pressable>
-      </Animated.View>
-      {onAssign && <Animated.View style={[styles.swipeButton, assignStyle]}>
+      </View>
+      {onAssign && <View style={styles.swipeButton}>
         <Pressable style={styles.swipeTarget} accessibilityRole="button"
           accessibilityLabel={t('shopping.assignAction') + ' · ' + name} onPress={() => { settle(false); onAssign(); }}>
           <View style={[styles.swipePill, styles.swipeAssign]}>
             <AppIcon name="users" size={20} color={colors.textPrimary} />
           </View>
         </Pressable>
-      </Animated.View>}
-      <Animated.View style={[styles.swipeButton, removeStyle]}>
+      </View>}
+      <View style={styles.swipeButton}>
         <Pressable style={styles.swipeTarget} accessibilityRole="button"
           accessibilityLabel={t('shopping.deleteItemLabel', { name })} onPress={() => { settle(false); onRemove(); }}>
           <View style={[styles.swipePill, styles.swipeDelete]}>
             <AppIcon name="trash" size={20} color={colors.onPhoto} />
           </View>
         </Pressable>
-      </Animated.View>
+      </View>
     </View>
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.roundedRow, rowStyle]}>
@@ -211,7 +203,7 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
   const modeScope = useMemo(() => ({ serverUrl, token, userId: user?.id, listId }), [serverUrl, token, user?.id, listId]);
   const latestModeScope = useRef(modeScope);
   latestModeScope.current = modeScope;
-  const [removal, setRemoval] = useState<{ item: ShoppingListItem; scope: typeof modeScope } | null>(null);
+  const [itemMenu, setItemMenu] = useState<{ id: string; scope: typeof modeScope } | null>(null);
   const removing = useRef(false);
   const [quantityEditor, setQuantityEditor] = useState<{ item: ShoppingListItem; scope: typeof modeScope } | null>(null);
   const [addItemScope, setAddItemScope] = useState<typeof modeScope | null>(null);
@@ -258,7 +250,7 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
   }, [modeScope]);
   const {
     list, labels, loading, error, refresh,
-    addItem, toggleItem, updateQuantity, assignItems, deleteItem,
+    addItem, toggleItem, updateQuantity, assignItems, deleteItem, finishShopping,
     removeRecipe, mergeDuplicates, duplicateCount,
     mergeBusy, mergeBlocked, mergeBlockedReason, clearMergeBlock, mutationBusy,
   } = useShoppingListDetail(listId);
@@ -272,7 +264,7 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     setQuantityEditor(null);
     addItemIntent.current = null;
     setAddItemScope(null);
-    setRemoval(null);
+    setItemMenu(null);
   }, []));
 
   const editQuantity = (item: ShoppingListItem) => {
@@ -304,8 +296,26 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     : error instanceof ShoppingAttributionError ? t('shopping.attributionIncomplete')
     : error instanceof Error ? error.message : t('shopping.verifyBeforeRetry');
 
-  const toggleShoppingMode = () => {
-    if (batchInProgress.current) return;
+  const finishing = useRef(false);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const toggleShoppingMode = async () => {
+    if (batchInProgress.current || finishing.current || mutationBusy || dropWorker.current || !screenFocused()) return;
+    if (shoppingMode) {
+      const isCurrent = () => mounted.current && latestModeScope.current === modeScope && activeMode.current === modeScope;
+      finishing.current = true;
+      setCheckingOut(true);
+      try {
+        await finishShopping(isCurrent);
+        if (!isCurrent()) return;
+        setActiveRecipeFilter(null);
+      } catch (failure) {
+        if (isCurrent() && screenFocused()) Alert.alert(t('shopping.deleteFailed'), explainError(failure instanceof Error ? failure : null));
+        return;
+      } finally {
+        finishing.current = false;
+        if (mounted.current) setCheckingOut(false);
+      }
+    }
     assignmentIntent.current = null;
     setAssignmentEditor(null);
     clearSelection();
@@ -330,18 +340,19 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
 
   const pressItem = (item: ShoppingListItem) => {
     if (batchInProgress.current || !screenFocused() || item.shoppingListId !== listId) return;
+    if (!shoppingMode) { editQuantity(item); return; }
     // Selecting is local: it keeps working while a dropped row is being written.
     if (shoppingMode && activeSelection.current === selectionScope) {
       if (isShoppingItemAssignable(item)) dispatchSelection({ type: 'toggle', item, listId });
       return;
     }
     if (mutationBusy) return;
-    if (selecting || (shoppingMode && !item.checked && !canReadShoppingChoice(item))) return;
+    if (selecting || (!item.checked && !canReadShoppingChoice(item))) return;
     const epoch = modeEpoch.current;
     const selectionVersion = selectionEpoch.current;
     const isCurrent = () => mounted.current && screenFocused()
       && latestModeScope.current === modeScope && modeEpoch.current === epoch && selectionEpoch.current === selectionVersion;
-    const requireAssignment = shoppingMode && readShoppingCollaboration(item).assignedTo !== null;
+    const requireAssignment = readShoppingCollaboration(item).assignedTo !== null;
     void toggleItem(item, { requireAssignment, isCurrent }).catch(error => {
       if (isCurrent()) Alert.alert(t('shopping.updateFailed'), explainError(error instanceof Error ? error : null));
     });
@@ -386,18 +397,18 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     Keyboard.dismiss();
   };
 
-  const closeRemoval = () => { if (!removing.current) setRemoval(null); };
-  const handleDelete = (item: ShoppingListItem) => {
-    if (!selecting && !mutationBusy && !removing.current && screenFocused()) setRemoval({ item, scope: modeScope });
+  const openItemMenu = (item: ShoppingListItem) => {
+    if (!selecting && !mutationBusy && !removing.current && screenFocused()) setItemMenu({ id: item.id, scope: modeScope });
   };
-  const confirmRemoval = async () => {
-    if (!removal || removal.scope !== latestModeScope.current || removing.current || mutationBusy || !screenFocused()) return;
+  const handleDelete = async (item: ShoppingListItem) => {
+    if (selecting || modeScope !== latestModeScope.current || removing.current || mutationBusy || !screenFocused()
+      || item.shoppingListId !== listId || !currentItems.current.some(row => row.id === item.id)) return;
     removing.current = true;
     try {
-      if (currentItems.current.some(item => item.id === removal.item.id)) await deleteItem(removal.item.id);
-      if (mounted.current) setRemoval(current => current === removal ? null : current);
+      await deleteItem(item.id);
+      if (mounted.current) setItemMenu(current => current?.id === item.id && current.scope === modeScope ? null : current);
     } catch (error) {
-      if (removal.scope === latestModeScope.current && screenFocused()) {
+      if (modeScope === latestModeScope.current && screenFocused()) {
         Alert.alert(t('shopping.deleteFailed'), error instanceof Error ? error.message : t('shopping.verifyBeforeRetry'));
       }
     } finally { removing.current = false; }
@@ -467,9 +478,10 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
   }, [selecting, availableItems.length, claimingBatch, clearSelection]);
   const selectedIds = new Set(selectedItems.map(item => item.id));
   const unchecked = filteredItems.filter(item => !item.checked);
-  const checked = filteredItems.filter(item => item.checked);
+  const visibleCount = shoppingMode ? filteredItems.length : unchecked.length;
   const total = list?.listItems.length ?? 0;
-  const done = (list?.listItems.filter(i => i.checked) ?? []).length;
+  const done = list?.listItems.filter(i => i.checked).length ?? 0;
+  const menuItem = itemMenu?.scope === modeScope ? list?.listItems.find(i => i.id === itemMenu.id) : undefined;
 
   const beginSelection = () => {
     if (!shoppingMode || availableItems.length === 0 || mutationBusy || batchInProgress.current || !screenFocused()
@@ -631,7 +643,10 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     const unavailable = shoppingMode && !item.checked && !canReadShoppingChoice(item);
     // A selection row stays usable while a dropped row is written in the background.
     const disabled = (selectionRow ? claimingBatch : mutationBusy || claimingBatch) || (selecting && !eligible) || unavailable;
-    const rowChecked = selectionRow ? selected : item.checked;
+    const rowChecked = !shoppingMode ? undefined : selectionRow ? selected : item.checked;
+    const stateLabel = !shoppingMode ? null : selectionRow ? t('shopping.assignmentSelectionItem')
+      : t(item.checked ? 'shopping.inCart' : 'shopping.toTake');
+    const spokenLabel = [label, ...recipeNames, stateLabel, attribution].filter(Boolean).join('. ');
     const canSwipe = !selecting && !mutationBusy && !claimingBatch;
     const assign = shoppingMode && !selecting && eligible && user ? () => openAssignment([item]) : undefined;
     // The other articles of a carried selection fade where they are; the held one is the faded copy itself.
@@ -646,10 +661,10 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
       <TouchableOpacity
         style={styles.item}
         disabled={disabled}
-        accessibilityLabel={`${label}${recipeNames.length ? `, ${recipeNames.join(', ')}` : ''}. ${selectionRow ? t('shopping.assignmentSelectionItem') : item.checked ? t('shopping.inCart') : t('shopping.toTake')}${attribution ? `. ${attribution}` : ''}`}
-        accessibilityHint={t(selectionRow ? selected ? 'shopping.deselectItemHint' : 'shopping.selectItemHint'
+        accessibilityLabel={spokenLabel}
+        accessibilityHint={!shoppingMode ? t('shopping.editQuantityTitle') : t(selectionRow ? selected ? 'shopping.deselectItemHint' : 'shopping.selectItemHint'
           : selecting || unavailable ? 'shopping.itemNotSelectable' : item.checked ? 'shopping.returnToList' : 'shopping.putInCart')}
-        accessibilityRole="checkbox" accessibilityState={{ checked: rowChecked, disabled }}
+        accessibilityRole={shoppingMode ? "checkbox" : "button"} accessibilityState={{ checked: rowChecked, disabled }}
         accessibilityActions={canSwipe ? [
           { name: 'edit', label: t('shopping.editQuantity', { name: label }) },
           ...(assign ? [{ name: 'assign', label: t('shopping.assignAction') }] : []),
@@ -662,11 +677,11 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
           if (nativeEvent.actionName === 'remove') handleDelete(item);
         }}
         onPress={() => pressItem(item)}
-        onLongPress={selecting ? undefined : () => handleDelete(item)}
+        onLongPress={selecting ? undefined : () => openItemMenu(item)}
         activeOpacity={0.7}
       >
         <View style={item.checked && styles.completed}>
-          <ShoppingItemPhoto item={item} size={layout.ingredientPhoto} />
+          <ShoppingItemPhoto item={item} size={layout.ingredientPhoto} hideFallback={item.checked} />
         </View>
         <View style={[styles.itemContent, item.checked && styles.completed]}>
           <Text style={[styles.itemText, selected && styles.picked, item.checked && styles.itemTextChecked]}>{label}</Text>
@@ -683,7 +698,7 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
         {!item.display && item.quantity ? (
           <Text style={[styles.itemQty, item.checked && styles.itemTextChecked]}>×{item.quantity}</Text>
         ) : null}
-        {!selectionRow && <IconCircle icon="basket" filled={item.checked} />}
+        {shoppingMode && !selectionRow && !item.checked && <IconCircle icon="basket" />}
       </TouchableOpacity>
       </View>
       </ShoppingSwipe>
@@ -697,15 +712,14 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     </View>
   );
 
-  // A shopping-mode group's title: the person's photo (or the cart) and who takes what; the outline of a drop hugs it.
+  // A shopping-mode group's title: the person's photo and who takes what; the outline of a drop hugs it.
   const renderGroupHeading = (group: ShoppingModeGroup, first: boolean) => {
     const groupActorId = group.kind === 'mine' ? user?.id : group.kind === 'other' ? group.actor.id : undefined;
     return (
       <Animated.View entering={ROW_ENTER} exiting={ROW_EXIT} style={first ? null : styles.groupGapAbove}>
         <DragCardView style={styles.modeGroupHeading}>
           <View style={styles.modeGroupTitleRow}>
-            {groupActorId ? <ActorAvatar id={groupActorId} size={32} />
-              : group.kind === 'cart' ? <AppIcon name="cart" size={24} color={colors.accentIcon} /> : null}
+            {groupActorId ? <ActorAvatar id={groupActorId} size={32} /> : null}
             <Text style={styles.modeGroupTitle} accessibilityRole="header">{modeGroupTitle(group)}</Text>
           </View>
           {group.kind === 'unavailable' ? <Text style={styles.modeGroupHint}>{t('shopping.assignmentUnavailable')}</Text> : null}
@@ -728,15 +742,21 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
       {/* A carried row scrolls this page at its edges and holds it still meanwhile. */}
       <DragScrollView onScroll={onTabBarScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + layout.sectionGap }]}>
-      <ScreenHeading title={listName} variant="compact" subtitle={total > 0 ? t('shopping.progress', { done, total }) : undefined}
+      <ScreenHeading title={listName} variant="compact"
         leading={<ActionButton compact icon="chevron-left" label={t('shopping.chooseList')} onPress={() => navigation.popTo('ShoppingLists', { chooseList: true })} />}
         actions={<ActionButton compact primary icon="plus" label={t('shopping.addItemTitle')} onPress={openAddItem}
           disabled={!list || loading || adding || mutationBusy || selecting} />} />
       <View style={styles.listChoice}>
-        <ActionButton style={styles.modeButton} label={t(shoppingMode ? 'shopping.leaveCourseMode' : 'shopping.courseMode')}
-          icon={shoppingMode ? 'x' : 'basket'} primary={!shoppingMode} selected={shoppingMode} onPress={toggleShoppingMode} />
+        {shoppingMode && total > 0 && <View style={styles.progress} accessible accessibilityRole="progressbar"
+          accessibilityLabel={t('shopping.progress', { done, total })} accessibilityValue={{ min: 0, max: total, now: done }}>
+          <View style={styles.track}><View style={[styles.fill, { width: `${done / total * 100}%` }]} /></View>
+          <Text style={styles.progressText}>{t('shopping.progress', { done, total })}</Text>
+        </View>}
+        {!selecting && <ActionButton style={styles.modeButton} label={t(shoppingMode ? 'shopping.leaveCourseMode' : 'shopping.courseMode')}
+          primary loading={checkingOut} disabled={!list || mutationBusy || claimingBatch || (!shoppingMode && !total)}
+          onPress={toggleShoppingMode} />}
         {shoppingMode && !selecting && availableItems.length > 0 && !loading
-          ? <ActionButton label={t('shopping.assignAction')} icon="users" disabled={mutationBusy || claimingBatch} onPress={beginSelection} /> : null}
+          ? <ActionButton label={t('shopping.assignAction')} disabled={mutationBusy || claimingBatch} onPress={beginSelection} /> : null}
       </View>
       {error && list && <View style={styles.syncNotice} accessibilityLiveRegion="polite">
         <Text style={styles.errorText}>{t('shopping.syncUnavailable')}</Text>
@@ -789,9 +809,9 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
           <Text style={styles.errorText}>{error}</Text>
           <ActionButton label={t('common.retry')} icon="refresh" onPress={() => { void refresh(); }} />
         </View>
-      ) : total === 0 ? (
+      ) : total === 0 || (!shoppingMode && total === done) ? (
         <EmptyCard placement="page" icon="basket" title={t('shopping.listEmptyTitle')} hint={t('shopping.listEmptySubtitle')} />
-      ) : activeRecipeFilter && unchecked.length === 0 && checked.length === 0 ? (
+      ) : activeRecipeFilter && visibleCount === 0 ? (
         <EmptyCard placement="page" icon="utensils" title={t('shopping.recipeFilterEmptyTitle')} hint={t('shopping.recipeFilterEmptySubtitle')} />
       ) : (
         // Opening the list or switching shopping mode redraws every row at once: that stays instant.
@@ -810,33 +830,20 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
               renderItem={entry => <ModeItemCard entry={entry} carriedCount={carrying?.id === entry.item.id ? carrying.ids.size : 1}>
                 {renderItem(entry.item, entry.top)}
               </ModeItemCard>} />
-          </View> : <>
-            {renderCategoryGroups(groups)}
-            {checked.length > 0 ? <>
-              <Animated.View key="checked-divider" {...reflowing}>
-                <View style={styles.dividerRow}>
-                  <AppIcon name="cart" size={24} color={colors.accentIcon} />
-                  <Text style={styles.divider}>{t('shopping.checkedCount', { count: checked.length })}</Text>
-                </View>
-              </Animated.View>
-              <Animated.View key="checked-card" {...reflowing}>
-                <Card>{checked.map((item, index) => (
-                  <Animated.View key={item.id} {...reflowing}>{renderItem(item, index === 0)}</Animated.View>
-                ))}</Card>
-              </Animated.View>
-            </> : null}
-          </>}
+          </View> : renderCategoryGroups(groups)}
         </View>
         </LayoutAnimationConfig>
       )}
 
-      {removal?.scope === modeScope && <AppSheet visible title={t('shopping.removeItemTitle')} busy={mutationBusy}
-        onClose={closeRemoval}>
-        <Text style={styles.itemText}>{t('shopping.removeItemMsg', {
-          name: removal.item.display ?? removal.item.note ?? removal.item.food?.name ?? t('shopping.itemFallback'),
-        })}</Text>
-        <ActionButton label={t('shopping.remove')} tone="danger" loading={mutationBusy} onPress={confirmRemoval} />
-        <ActionButton label={t('common.cancel')} disabled={mutationBusy} onPress={closeRemoval} />
+      {menuItem && <AppSheet visible title={menuItem.display || menuItem.note || menuItem.food?.name || t('shopping.itemFallback')}
+        busy={mutationBusy} onClose={() => setItemMenu(null)}>
+        <View style={styles.menuPhoto}><ShoppingItemPhoto item={menuItem} size={88} /></View>
+        <ActionButton label={t('shopping.editItem')} disabled={mutationBusy} onPress={() => {
+          setItemMenu(null);
+          editQuantity(menuItem);
+        }} />
+        <ActionButton label={t('shopping.remove')} tone="danger" loading={mutationBusy} onPress={() => handleDelete(menuItem)} />
+        <ActionButton label={t('common.cancel')} disabled={mutationBusy} onPress={() => setItemMenu(null)} />
       </AppSheet>}
       {quantityEditor?.scope === modeScope && <ShoppingQuantityDialog key={quantityEditor.item.id}
         item={quantityEditor.item} disabled={mutationBusy} onClose={closeQuantityEditor}
@@ -886,7 +893,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   roundedRow: { overflow: 'hidden' },
   swipeClip: { overflow: 'hidden' },
   swipePanel: { position: 'absolute', top: 0, bottom: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  swipeButton: { flex: 1 },
+  swipeButton: { width: 48, flexShrink: 0 },
   swipeTarget: { height: 48, justifyContent: 'center', alignItems: 'center' },
   swipePill: { width: 40, height: 40, borderRadius: corners.pill, justifyContent: 'center', alignItems: 'center' },
   swipeAssign: { backgroundColor: colors.thumb },
@@ -921,9 +928,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   picked: { fontWeight: typography.weight.bold, color: colors.accentText },
   itemTextChecked: { textDecorationLine: 'line-through' },
   itemQty: { ...typography.listBody, color: colors.textSecondary },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
-  divider: { flexShrink: 1, fontSize: typography.size.xl, fontWeight: typography.weight.bold, color: colors.textPrimary },
-  // Keep the native input border inside the dialog's scroll clipping edge.
   notice: { marginHorizontal: layout.screenInset, marginBottom: layout.cardGap, gap: layout.cardGap },
+  menuPhoto: { alignItems: 'center', paddingVertical: spacing.sm },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.xs },
+  track: { flex: 1, height: 7, backgroundColor: colors.sand, borderRadius: corners.pill, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: colors.primary, borderRadius: corners.pill },
+  progressText: { maxWidth: '70%', color: colors.textSecondary, fontSize: typography.size.sm,
+    fontWeight: typography.weight.semibold, fontVariant: ['tabular-nums'] },
   errorText: { color: colors.error, fontSize: typography.size.md },
 });

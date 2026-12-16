@@ -236,7 +236,8 @@ for (const [name, open] of backends) {
     await tick(store,{send:async messages=>{sent.push(...messages);return messages.map(()=>({status:'ok',id:crypto.randomUUID()}));},receipts:async()=>({})},now());
     assert.equal(sent.length,1);
     const avatar=sent[0].data.sender!.avatar, subject=sent[0].richContent!.image;
-    assert.equal(sent[0].data.sender!.name,'Jo');
+    assert.equal(sent[0].data.sender!.name, sent[0].title);
+    assert.match(sent[0].title, /^Jo .+/);
     assert.match(sent[0].data.sender!.key,/^[a-f0-9]{64}$/);
     assert.match(subject,/\.png$/);
     assert.match(avatar,/\.jpg$/);

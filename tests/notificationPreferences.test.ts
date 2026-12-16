@@ -89,7 +89,12 @@ test('shopping swipes reveal icon-only Edit, optional Assign and Remove without 
   assert.match(screen, /const assign = shoppingMode && !selecting && eligible && user/);
   assert.doesNotMatch(screen, /onPress=\{\(\) => openAssignment\(\[item\]\)/);
   assert.doesNotMatch(swipe, /deleteItem\(|removeNow|deleteAt/);
-  assert.match(screen, /<AppSheet visible title=\{t\('shopping\.removeItemTitle'\)/);
+  assert.doesNotMatch(swipe, /scale:/);
+  assert.match(screen, /swipeButton: \{ width: 48/);
+  assert.match(screen, /onLongPress=.*openItemMenu\(item\)/);
+  assert.match(screen, /onRemove=\{\(\) => handleDelete\(item\)/);
+  assert.match(screen, /<ShoppingItemPhoto item=\{menuItem\}/);
+  assert.match(screen, /editQuantity\(menuItem\)/);
   // While closed, a rightward swipe stays with the stack's back gesture.
   assert.match(screen, /failOffsetX\(\[-100000, 12\]\)/);
 });

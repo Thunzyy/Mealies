@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import ShoppingItemPhoto from './ShoppingItemPhoto';
 import AppSheet from './AppSheet';
 import ActionButton from './ActionButton';
 import { SectionLabel } from './controls/SectionLabel';
@@ -60,7 +61,10 @@ export default function ShoppingQuantityDialog({ item, disabled, onClose, onAppl
   };
   return <AppSheet visible title={t('shopping.editQuantityTitle')} busy={busy} onClose={close}
     confirm={{ label: t('common.apply'), loading: saving, disabled: busy || !parsed.valid, onPress: apply }}>
-    <Text style={styles.name}>{name}</Text>
+    <View style={styles.product}>
+      <ShoppingItemPhoto item={item} size={52} />
+      <Text style={styles.name}>{name}</Text>
+    </View>
     <SectionLabel>{t('shopping.quantityOptional')}</SectionLabel>
     {/* As Norish's stepper: − / + step the draft (down to no quantity, never zero), the field still takes typing. */}
     <Stepper wide decreaseLabel={t('shopping.inventory.decrease', { name })} increaseLabel={t('shopping.inventory.increase', { name })}
@@ -77,5 +81,6 @@ export default function ShoppingQuantityDialog({ item, disabled, onClose, onAppl
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  name: { color: colors.textPrimary, fontSize: typography.size.lg, fontWeight: typography.weight.semibold, paddingHorizontal: 8 },
+  product: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { flex: 1, color: colors.textPrimary, fontSize: typography.size.lg, fontWeight: typography.weight.semibold, paddingHorizontal: 8 },
 });

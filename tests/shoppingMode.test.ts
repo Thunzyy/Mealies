@@ -5,7 +5,7 @@ import {
   SHOPPING_COLLABORATION_KEY, buildShoppingAssignmentMutation, buildShoppingCheckedMutation,
   type ShoppingActor,
 } from '../src/lib/shoppingCollaboration';
-import { groupShoppingModeItems, type ShoppingModeGroup } from '../src/lib/shoppingMode';
+import { finishShoppingList, groupShoppingModeItems, type ShoppingModeGroup } from '../src/lib/shoppingMode';
 
 const current: ShoppingActor = { id: 'synthetic-current', name: 'Même nom' };
 const other: ShoppingActor = { id: 'synthetic-other', name: 'Même nom' };
@@ -116,4 +116,26 @@ test('grouping an already filtered list preserves the filter and never edits row
   assert.equal(groups[0].sections[0].items[0], visible);
   assert.deepEqual({ rows, labels }, before);
   assert.deepEqual(groupShoppingModeItems([], labels, current.id), []);
+});
+
+test('checkout rechecks the full list and preserves new, unchecked and foreign rows', async () => {
+  const bought = item('one', { checked: true });
+  const returned = item('two', { checked: true });
+  const otherList = item('three', { checked: true, shoppingListId: 'other' });
+  const removed: string[] = [];
+  await finishShoppingList('synthetic-list', [bought, returned, otherList, item('four')],
+    async () => [bought, bought, item('two'), otherList, item('four', { checked: true }), item('five', { checked: true })],
+    async id => { removed.push(id); }, () => true);
+  assert.deepEqual(removed, ['one']);
+});
+
+test('finishing stops on session changes and on failed deletes', async () => {
+  const items = ['one', 'two', 'three'].map(id => item(id, { checked: true }));
+  const removed: string[] = [];
+  await finishShoppingList('synthetic-list', items, async () => items,
+    async id => { removed.push(id); }, () => !removed.length);
+  assert.deepEqual(removed, ['one']);
+  await assert.rejects(finishShoppingList('synthetic-list', items, async () => items,
+    async id => { removed.push(id); throw Error('offline'); }, () => true), /offline/);
+  assert.deepEqual(removed, ['one', 'one']);
 });

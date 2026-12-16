@@ -83,42 +83,47 @@ export default function ShoppingAddSheet({ busy, onAdd, onClose }: Props) {
   const fromRecipes = browsing && uses ? [...uses.entries()].filter(([key]) => !aboveUsual.has(key))
     .sort(([, a], [, b]) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, FROM_RECIPES).map(([, use]) => row(use.name)) : [];
   const above = new Set([...usual, ...fromRecipes].map(item => item.key));
-  const listed = filterShoppingProducts(products, field.trim(), category).filter(product => !above.has(shoppingProductNameKey(product.name)))
+  const typed = splitLeadingQuantity(field);
+  const listed = filterShoppingProducts(products, typed.name, category).filter(product => !above.has(shoppingProductNameKey(product.name)))
     .map(product => row(product.name));
 
-  const typed = splitLeadingQuantity(field);
-  const typedKnown = byKey.has(shoppingProductNameKey(typed.name));
-  const add = async (name: string, quantity?: number) => {
+  const typedKey = shoppingProductNameKey(typed.name);
+  const typedKnown = byKey.has(typedKey);
+  const addTyped = async () => {
+    const { name, quantity } = typed;
     const key = shoppingProductNameKey(name);
     if (!name.trim() || busy || pendingRef.current || added.has(key)) return;
+    Keyboard.dismiss();
     pendingRef.current = true;
     setPending(key);
     try {
-      if (await onAdd(name.trim(), quantity)) setAdded(current => new Set(current).add(key));
+      if (await onAdd(name.trim(), quantity)) {
+        setAdded(current => new Set(current).add(key));
+        setField('');
+        setLimit(PAGE);
+      }
     } finally {
       pendingRef.current = false;
       setPending(null);
     }
-  };
-  const addTyped = async () => {
-    if (!typed.name) return;
-    Keyboard.dismiss();
-    await add(typed.name, typed.quantity);
-    setField('');
   };
   const changeField = (text: string) => { setField(text); setLimit(PAGE); };
 
   const renderRow = (item: Row, index: number) => {
     const done = added.has(item.key);
     const loading = pending === item.key;
-    const label = t(done ? 'shopping.addedNamed' : 'shopping.addNamed', { name: item.name });
-    // An added row keeps its full colour: its filled basket says it is on the list, and add() ignores it.
+    const label = done ? t('shopping.addedNamed', { name: item.name }) : item.name;
+    const picked = !done && typed.name !== '' && item.key === typedKey;
     return <CardRow compactMedia key={item.key} first={index === 0} label={<HighlightedText text={item.name} search={typed.name} />} labelLines={2} chevron={false}
       hint={item.count ? t('shopping.inRecipes', { count: item.count }) : undefined}
       media={item.kind ? <CataloguePhoto kind={item.kind} name={item.name} size={layout.ingredientPhoto} />
         : <View style={styles.symbol}><AppIcon name="basket" size={20} color={colors.accentIcon} /></View>}
       accessibilityLabel={label} accessibilityHint={item.count ? t('shopping.inRecipes', { count: item.count }) : undefined}
-      selected={done} busy={loading} disabled={busy && !done} onPress={() => { void add(item.name); }}>
+      selected={done || picked} busy={loading} disabled={busy && !done} onPress={() => {
+        if (done || busy || pendingRef.current) return;
+        Keyboard.dismiss();
+        changeField(typed.quantity ? `${typed.quantity} ${item.name}` : item.name);
+      }}>
       <IconCircle icon="basket" filled={done}>{loading ? <ActivityIndicator color={colors.primary} /> : undefined}</IconCircle>
     </CardRow>;
   };
@@ -127,20 +132,20 @@ export default function ShoppingAddSheet({ busy, onAdd, onClose }: Props) {
     <Card>{items.map(renderRow)}</Card>
   </View> : null;
 
-  return <AppSheet visible expand title={t('shopping.addItemTitle')} onClose={onClose}
+  return <AppSheet visible expand title={t('shopping.addItemTitle')} onClose={onClose} busy={pending !== null}
     onEndReached={() => setLimit(current => current < listed.length ? current + PAGE : current)}
-    confirm={{ label: t('shopping.addButton'), disabled: !typed.name || busy || pending !== null,
-      loading: pending !== null && pending === shoppingProductNameKey(typed.name), onPress: addTyped }}
+    confirm={{ label: t('shopping.addButton'), disabled: !typed.name || added.has(typedKey) || busy || pending !== null,
+      loading: pending !== null && pending === typedKey, onPress: addTyped }}
     top={<>
       <SearchField value={field} onChangeText={changeField} onClear={() => changeField('')} maxLength={500}
         placeholder={t('shopping.addFieldPlaceholder')} accessibilityLabel={t('shopping.addFieldPlaceholder')}
-        returnKeyType="done" onSubmitEditing={() => { void addTyped(); }} isDisabled={busy} />
+        returnKeyType="done" onSubmitEditing={Keyboard.dismiss} isDisabled={busy || pending !== null} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chips} contentContainerStyle={styles.chipContent}>
         {categories.map(value => <ToggleChip key={value} label={t(`shopping.inventory.${value}`)} active={category === value}
           onPress={() => { setCategory(value); setLimit(PAGE); }} />)}
       </ScrollView>
     </>}>
-    {typed.name && !typedKnown ? section(null, [{ key: shoppingProductNameKey(typed.name), name: typed.name }]) : null}
+    {typed.name && !typedKnown ? section(null, [{ key: typedKey, name: typed.name }]) : null}
     {section(t('shopping.usual'), usual)}
     {section(t('shopping.fromYourRecipes'), fromRecipes)}
     {section(browsing && (usual.length || fromRecipes.length) ? t('shopping.allArticles') : null, listed.slice(0, limit))}

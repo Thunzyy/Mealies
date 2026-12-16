@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { URL as NodeURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, type ExpoMessage, type ExpoStatus, type PushTransport } from '../src/dispatch.ts';
@@ -36,7 +38,7 @@ test('the lock screen names the actor, item and list, then drops the preview aft
   }, start);
   await tick(store, transport, start);
   const [message] = sent[0];
-  assert.equal(message.title, 'Marché : Camille a ajouté un article à Marché');
+  assert.equal(message.title, 'Camille a ajouté un article à Marché');
   assert.equal(message.body, 'Lait');
   assert.doesNotMatch(JSON.stringify(message.data), /Camille|Marché|Lait/);
   const row = await store.db.prepare('SELECT target FROM messages').first<{ target: string }>();
@@ -148,6 +150,28 @@ test('shopping previews use the list, action and an unquoted item on its own lin
     preview:{actor:'Morgan',name:'chicken breast',list:'Groceries'},
   },start);
   await tick(store,transport,start);
-  assert.equal(sent[0][0].title,'Groceries: Morgan added a new item to Groceries');
+  assert.equal(sent[0][0].title,'Morgan added a new item to Groceries');
   assert.equal(sent[0][0].body,'chicken breast');
+});
+
+test('iOS communication banners include the action while keeping the sender key stable', async () => {
+  const { store, transport, sent } = await setup();
+  const target = { screen: 'shopping', listId: uuid(51) } as const;
+  const preview = { actor: 'Camille', name: 'Concombre', list: 'Marché' };
+  const events = [
+    ['shoppingItemAdded', 'Camille a ajouté un article à Marché'],
+    ['shoppingItemDeleted', 'Camille a retiré un article de Marché'],
+  ] as const;
+  for (const [index, [kind, title]] of events.entries()) {
+    await store.acceptEvent(author, null, {
+      id: uuid(150 + index), kind, target, preview, avatar: readFileSync(new NodeURL('./thumbnail.jpg', import.meta.url)).toString('base64'), occurredAt: start,
+    }, start, 'https://push.example.org');
+    await tick(store, transport, start);
+    const message = sent[index][0];
+    assert.equal(message.title, title);
+    assert.equal(message.data.sender?.name, title);
+    assert.equal(message.body, preview.name);
+    assert.match(message.data.sender!.avatar, /\.jpg$/);
+  }
+  assert.equal(sent[0][0].data.sender?.key, sent[1][0].data.sender?.key);
 });

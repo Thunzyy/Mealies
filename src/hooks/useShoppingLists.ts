@@ -1,3 +1,4 @@
+import { finishShoppingList } from '../lib/shoppingMode';
 import { readSessionCache, writeSessionCache, sessionCacheKey } from '../lib/sessionCache';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -288,6 +289,19 @@ export function useShoppingListDetail(listId: string) {
     );
   }), [runMutation, requestScope, scope, list, listId]);
 
+  const finishShopping = useCallback((isCurrent: () => boolean) => runMutation(async () => {
+    const current = () => activeScope.current === scope && isCurrent();
+    try {
+      // Checkout is one local action. Do not send a removal alert for every purchase.
+      await finishShoppingList(listId, list?.listItems ?? [],
+        async () => (await api.getShoppingList(listId, requestScope)).listItems,
+        id => api.deleteShoppingItem(id, requestScope, false), current);
+    } finally {
+      // Reconcile partial failures too, so another attempt only retries outstanding rows.
+      await refresh(true, true);
+    }
+  }), [runMutation, scope, listId, list, requestScope, refresh]);
+
   // Mealie's own meal-plan endpoint takes an arbitrary start/end date range
   // (no "one week at a time" restriction server-side) -- this fetches one or
   // more ranges and deduplicates overlapping entries by their server ID.
@@ -369,7 +383,7 @@ export function useShoppingListDetail(listId: string) {
 
   return {
     list, labels, loading, error, refresh,
-    addItem, toggleItem, updateQuantity, claimItem, claimItems, assignItems, deleteItem,
+    addItem, toggleItem, updateQuantity, claimItem, claimItems, assignItems, deleteItem, finishShopping,
     addFromMealPlanWeeks, addRecipes, removeRecipe, mergeDuplicates, duplicateCount,
     mergeBusy, mergeBlocked, mergeBlockedReason, clearMergeBlock,
     mutationBusy: mutationBusy || loading,

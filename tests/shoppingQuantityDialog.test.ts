@@ -56,13 +56,13 @@ function harness(quantity: number | undefined = 2) {
   const jsx = (type: string, props: Element['props']) => ({ type, props });
   const dependencies = new Map<string, unknown>(Object.entries({
     react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-    'react-native': { StyleSheet: { create: () => ({}) }, Text: 'Text' },
+    'react-native': { StyleSheet: { create: () => ({}) }, Text: 'Text', View: 'View' },
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
     '../theme': { useThemedStyles: () => ({}) },
     '../lib/shoppingPresentation': presentation,
     '../lib/shoppingCollaboration': { ShoppingCollaborationError },
     '../lib/appAlert': { AppAlert: { alert: (...args: string[]) => { notices.push(args); } } },
-    ...Object.fromEntries(['AppSheet', 'ActionButton'].map(name => [`./${name}`, { __esModule: true, default: name }])),
+    ...Object.fromEntries(['AppSheet', 'ActionButton', 'ShoppingItemPhoto'].map(name => [`./${name}`, { __esModule: true, default: name }])),
     './controls/SectionLabel': { SectionLabel: 'SectionLabel' },
     './controls/SheetNote': { SheetNote: 'SheetNote' },
     './controls/Stepper': { Stepper: 'Stepper', StepperInput: 'StepperInput' },

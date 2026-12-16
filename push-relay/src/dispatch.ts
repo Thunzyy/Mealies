@@ -111,7 +111,7 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
       action += ' ' + prep[lang] + ' ' + list;
     }
   }
-  return { ...attachment, title: prefix + actor + ' ' + action, body: subject || pushCopy(lang).openApp };
+  return { ...attachment, title: (item ? '' : prefix) + actor + ' ' + action, body: subject || pushCopy(lang).openApp };
 }
 
 async function send(store: PushStore, transport: PushTransport, jobs: PushJob[], now: number) {
@@ -129,10 +129,13 @@ async function send(store: PushStore, transport: PushTransport, jobs: PushJob[],
     const { sender, ...content } = kind === 'test'
       ? { title: pushCopy(device.language).testNotice, body: pushCopy(device.language).openApp, sender: undefined }
       : notificationText(job, kind, device.language);
+    // iOS uses the communication sender's display name as the banner title,
+    // even if the notification service sets title again. Keep the stable sender key.
+    const displaySender = sender && { ...sender, name: content.title };
     pending.push({ job, message: {
       to: device.token,
       ...content,
-      data: { source: 'mealie-mobile-push', version: 1, installation: device.id, message: job.id, ...(sender ? { sender } : {}) },
+      data: { source: 'mealie-mobile-push', version: 1, installation: device.id, message: job.id, ...(displaySender ? { sender: displaySender } : {}) },
       ttl: Math.max(1, Math.ceil((job.occurred_at + deliveryLifetime - now) / 1000)),
       priority: 'high', sound: 'default', channelId: pushChannel(group), threadId: pushChannel(group),
       collapseId: job.id, tag: job.id,
