@@ -26,7 +26,7 @@ const maxBody = 96_000;
 const eventsPerMinute = 120;
 
 type Answer = PushStatus | PushTarget | { ok: boolean } | { queued: true }
-  | { version: 1; available: boolean; mode?: 'verified' | 'open'; previews?: boolean; photos?: boolean };
+  | { version: 1; available: boolean; mode?: 'verified' | 'open'; previews?: boolean; photos?: boolean; portraits?: boolean };
 
 function json(status: number, value?: Answer) {
   return new Response(value === undefined ? null : JSON.stringify(value), {
@@ -95,10 +95,10 @@ export function createRelay(deps: RelayDeps) {
     // The Worker URL comes from the platform. Node uses its configured external HTTPS address.
     const publicUrl = pushServerUrl(deps.publicUrl ?? new URL(request.url).origin, true);
     if (method === 'GET' && route.startsWith('photos/')) {
-      const match = /^photos\/([a-f0-9-]{36})\.jpg$/.exec(route);
+      const match = /^photos\/([a-f0-9-]{36})\.(jpg|png)$/.exec(route);
       if (!publicUrl || !match || !uuid.safeParse(match[1]).success) throw new RequestError(404);
       const photo = await store.photo(match[1], now());
-      if (!photo) throw new RequestError(404);
+      if (!photo || photo.startsWith('iVBOR') !== (match[2] === 'png')) throw new RequestError(404);
       return photoResponse(photo);
     }
     const instance = pushServerUrl(request.headers.get(instanceHeader) ?? '');
@@ -111,7 +111,7 @@ export function createRelay(deps: RelayDeps) {
     }
     const mode = instance ? await resolveMode(instance, mealie, store, now()) : 'unavailable';
     if (method === 'GET' && route === 'availability') {
-      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode, previews: true, photos: Boolean(publicUrl) });
+      return json(200, mode === 'unavailable' ? { version: 1, available: false } : { version: 1, available: true, mode, previews: true, photos: Boolean(publicUrl), portraits: Boolean(publicUrl) });
     }
     if (!instance || mode === 'unavailable') throw new RequestError(404);
 

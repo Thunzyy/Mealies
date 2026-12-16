@@ -3,7 +3,8 @@ import {
   defaultEventFlags, eventFlags, eventKind, language, mobileEventLifetime, pushPath, target,
   type ClientEvent, type PushPreferenceChange, type PushTarget, type enrollment,
 } from '../../src/lib/push/contract.ts';
-import { validPhoto } from './photos.ts';
+import { sha256 } from './instance.ts';
+import { validPhoto, validCutout } from './photos.ts';
 import type { Db, Stmt } from './db.ts';
 
 const minute = 60_000;
@@ -132,9 +133,9 @@ export class PushStore {
   }
 
   private queue(channel: string, kind: string, destination: PushTarget, occurredAt: number, devices: string[], now: number,
-    preview?: ClientEvent['preview'], photoUrl?: string) {
+    preview?: ClientEvent['preview'], photoUrl?: string, portrait?: { url: string; key: string }) {
     // The preview travels with queued jobs only. message() parses the navigation target alone.
-    const json = JSON.stringify({ ...destination, preview, photoUrl });
+    const json = JSON.stringify({ ...destination, preview, photoUrl, portrait });
     return devices.map(device => this.db.prepare(`
       INSERT INTO messages (id, device_id, channel, kind, target, occurred_at, authorized_until, due_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -163,15 +164,21 @@ export class PushStore {
     });
     if (recipients.length) {
       const writes: Stmt[] = [];
-      let photoUrl: string | undefined;
-      if (publicUrl && event.photo && validPhoto(event.photo)) {
+      const save = (data: string | undefined, allowCutout: boolean) => {
+        if (!publicUrl || !data) return;
+        const ext = validPhoto(data) ? 'jpg' : allowCutout && validCutout(data) ? 'png' : undefined;
+        if (!ext) return;
         const id = crypto.randomUUID();
-        photoUrl = publicUrl + pushPath + '/photos/' + id + '.jpg';
+        // The legacy jpeg column holds the bounded base64 payload for either image format.
         writes.push(this.db.prepare('INSERT INTO notification_photos (id, jpeg, expires_at) VALUES (?, ?, ?)')
-          .bind(id, event.photo, occurredAt + deliveryLifetime));
-      }
+          .bind(id, data, occurredAt + deliveryLifetime));
+        return publicUrl + pushPath + '/photos/' + id + '.' + ext;
+      };
+      const photoUrl = save(event.photo, true);
+      const avatar = event.preview?.actor && save(event.avatar, false);
+      const portrait = avatar ? { url: avatar, key: await sha256(JSON.stringify([author.channel,author.id])) } : undefined;
       writes.push(...this.queue(author.channel, event.kind, event.target, occurredAt,
-        recipients.map(item => item.id), now, event.preview, photoUrl));
+        recipients.map(item => item.id), now, event.preview, photoUrl, portrait));
       await this.db.batch(writes);
     }
     return recipients.length;
@@ -214,13 +221,13 @@ export class PushStore {
 
   async accepted(id: string, token: string, ticket: string, now: number) {
     await this.db.prepare(`
-      UPDATE messages SET state = 'ticket', target = json_remove(target, '$.preview', '$.photoUrl'), ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
+      UPDATE messages SET state = 'ticket', target = json_remove(target, '$.preview', '$.photoUrl', '$.portrait'), ticket = ?, sent_token = ?, attempts = 0, due_at = ?, claimed_at = NULL
       WHERE id = ?
     `).bind(ticket, token, now + receiptDelay, id).run();
   }
 
   async settle(id: string, state: 'done' | 'dead') {
-    await this.db.prepare("UPDATE messages SET state = ?, target = json_remove(target, '$.preview', '$.photoUrl'), sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?")
+    await this.db.prepare("UPDATE messages SET state = ?, target = json_remove(target, '$.preview', '$.photoUrl', '$.portrait'), sent_token = NULL, ticket = NULL, claimed_at = NULL WHERE id = ?")
       .bind(state, id).run();
   }
 
@@ -232,7 +239,7 @@ export class PushStore {
 
   async prune(now: number) {
     await this.db.batch([
-      this.db.prepare("UPDATE messages SET target = json_remove(target, '$.preview', '$.photoUrl'), state = 'dead' WHERE state IN ('queued', 'sending') AND authorized_until <= ?").bind(now),
+      this.db.prepare("UPDATE messages SET target = json_remove(target, '$.preview', '$.photoUrl', '$.portrait'), state = 'dead' WHERE state IN ('queued', 'sending') AND authorized_until <= ?").bind(now),
       this.db.prepare('DELETE FROM notification_photos WHERE expires_at <= ?').bind(now),
       this.db.prepare('DELETE FROM messages WHERE occurred_at < ?').bind(now - retention),
       this.db.prepare('DELETE FROM seen_events WHERE received_at < ?').bind(now - retention),

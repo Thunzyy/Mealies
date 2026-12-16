@@ -71,3 +71,14 @@ test('previews are bounded, single-line and reject sensitive or arbitrary fields
     assert.equal(clientEvent.safeParse({ ...event, preview }).success, false);
   }
 });
+
+test('recipe creation and the initial editor save produce only the creation alert', () => {
+  for (const route of ['/api/recipes', '/api/recipes/create/url', '/api/recipes/create/url/stream']) {
+    const events = [
+      ...activitiesForWrite(route, 'POST', 'tarte'),
+      ...activitiesForWrite('/api/recipes/tarte', 'PUT', { name: 'Tarte' }, false),
+    ];
+    assert.deepEqual(events.map(event => event.kind), ['recipeCreated']);
+    assert.equal(activitiesForWrite('/api/recipes/tarte','PUT',{name:'Tarte aux pommes'})[0].kind, 'recipeUpdated');
+  }
+});

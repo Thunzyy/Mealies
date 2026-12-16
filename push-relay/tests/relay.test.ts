@@ -1,3 +1,4 @@
+import { deflateSync, crc32 } from 'node:zlib';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRelay } from '../src/relay.ts';
@@ -65,8 +66,8 @@ const shoppingEvent = (n: number, now: number) => ({
 
 test('health and availability report the mode', async () => {
   const { call } = await setup();
-  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified', previews: true, photos: true });
-  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open', previews: true, photos: true });
+  assert.deepEqual((await call('GET', 'availability', { instance: publicUrl })).body, { version: 1, available: true, mode: 'verified', previews: true, photos: true, portraits: true });
+  assert.deepEqual((await call('GET', 'availability', { instance: lanUrl })).body, { version: 1, available: true, mode: 'open', previews: true, photos: true, portraits: true });
   assert.deepEqual((await call('GET', 'availability', { instance: 'ftp://nope' })).body, { version: 1, available: false });
   assert.equal((await call('GET', 'status', {})).status, 404);
 });
@@ -208,9 +209,48 @@ test('client events are rate limited and bodies validated', async () => {
     body: shoppingEvent(1, now()) })).status, 404);
 });
 
+function transparentCutout() {
+  const chunk = (kind: string, data: Buffer) => {
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length);
+    out.write(kind, 4);
+    data.copy(out, 8);
+    out.writeUInt32BE(crc32(out.subarray(4, -4)), out.length - 4);
+    return out;
+  };
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR',Buffer.from('00000040000000400806000000','hex')),
+    chunk('IDAT',deflateSync(Buffer.alloc(64*(64*4+1)))), chunk('IEND',Buffer.alloc(0))]).toString('base64');
+}
+
 const photo = readFileSync(new NodeURL('./thumbnail.jpg', import.meta.url)).toString('base64');
 
 for (const [name, open] of backends) {
+  test(name + ': transparent item and sender travel separately and expire together', async () => {
+    const { call, handle, store, now, advance } = await setup(open);
+    const key = crypto.randomUUID();
+    await call('PUT', 'installation', { instance: lanUrl, key, open: { user: sam.id }, body: enroll(0) });
+    const event = { ...shoppingEvent(76, now()), avatar: photo, photo: transparentCutout(), preview: {actor:'Jo',name:'Lait'} };
+    assert.equal((await call('POST','client-events',{instance:lanUrl,open:{user:alex.id},body:event})).status,202);
+    const sent: ExpoMessage[] = [];
+    await tick(store,{send:async messages=>{sent.push(...messages);return messages.map(()=>({status:'ok',id:crypto.randomUUID()}));},receipts:async()=>({})},now());
+    assert.equal(sent.length,1);
+    const avatar=sent[0].data.sender!.avatar, subject=sent[0].richContent!.image;
+    assert.equal(sent[0].data.sender!.name,'Jo');
+    assert.match(sent[0].data.sender!.key,/^[a-f0-9]{64}$/);
+    assert.match(subject,/\.png$/);
+    assert.match(avatar,/\.jpg$/);
+    for(const [url,mime,b64] of [[subject,'image/png',event.photo],[avatar,'image/jpeg',photo]]) {
+      const response=await handle(new Request(url));
+      assert.equal(response.headers.get('Content-Type'),mime);
+      assert.equal(Buffer.from(await response.arrayBuffer()).toString('base64'),b64);
+    }
+    const row=await store.db.prepare('SELECT target FROM messages').first<{target:string}>();
+    assert.doesNotMatch(row!.target,/portrait|photoUrl|preview/);
+    advance(deliveryLifetime+1);
+    for(const url of [avatar,subject])assert.equal((await handle(new Request(url))).status,404);
+  });
+
   test(name + ': real relay flow uses one short-lived HTTPS JPEG for two recipients and keeps tap data opaque', async () => {
     const { call, handle, store, now, advance } = await setup(open);
     const key = crypto.randomUUID();
@@ -229,7 +269,8 @@ for (const [name, open] of backends) {
     const recipient = (await call('GET', 'status', { instance: lanUrl, open: { user: sam.id }, key })).body.installation;
     const message = sent.find(item => item.data.installation === recipient.id)!;
     assert.equal(message.mutableContent, true);
-    assert.equal(message.body, 'Alex a ajouté « Lait ».');
+    assert.equal(message.title, 'Alex a ajouté un article');
+    assert.equal(message.body, 'Lait');
     assert.equal(JSON.stringify(sent).includes(photo), false);
     assert.deepEqual(sent[0].richContent, sent[1].richContent);
     const url = message.richContent!.image;

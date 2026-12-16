@@ -3,13 +3,13 @@ import type { ShoppingRequestScope } from '../mealieApi';
 import { previewLabel, slug, target, type ClientEvent, type PushEventKind, type PushTarget } from './contract';
 
 // Local lookup only. Do not copy these identifiers into a relay event.
-export type Activity = Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo'> & { recipeId?: string };
+export type Activity = Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo' | 'avatar'> & { recipeId?: string };
 type WriteIdentity = { serverUrl: string; token: string };
-export type ActivityHint = (PushTarget & { name?: string; list?: string; recipeIds?: string[]; recipeId?: string; photo?: string }) | false;
+export type ActivityHint = (PushTarget & { name?: string; list?: string; recipeIds?: string[]; recipeId?: string; photo?: string; avatar?: string }) | false;
 type WriteObserver = (identity: WriteIdentity, activities: Activity[], result: WriteOutcome) => void;
 
 let observer: WriteObserver | undefined;
-type RemovalCapture = (recipeId: string) => Promise<{ scope: ShoppingRequestScope; photo?: string }>;
+type RemovalCapture = (recipeId: string) => Promise<{ scope: ShoppingRequestScope; photo?: string; avatar?: string }>;
 let capture: RemovalCapture | undefined;
 
 export function observeMealieWrites(next: WriteObserver, beforeRemoval?: RemovalCapture) {
@@ -79,8 +79,8 @@ export function activitiesForWrite(path: string, method: string | undefined, res
     return checkedActivity('recipeCreated', { screen: 'recipes', slug: slug.safeParse(result).data }, hint?.name);
   }
   const recipe = /^\/api\/recipes\/([^/]+)$/.exec(route);
-  if (recipe && index === 2 && hint?.photo) {
-    return [{ kind: 'recipeDeleted', target: { screen: 'recipes' }, photo: hint.photo,
+  if (recipe && index === 2 && (hint?.photo || hint?.avatar)) {
+    return [{ kind: 'recipeDeleted', target: { screen: 'recipes' }, photo: hint.photo, avatar: hint.avatar,
       preview: { name: previewLabel(hint.name) } }];
   }
   if (recipe && index > 0) return checkedActivity(index === 1 ? 'recipeUpdated' : 'recipeDeleted',

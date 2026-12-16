@@ -50,7 +50,7 @@ export type RecipesStackParams = {
   RecipesList: undefined;
   RecipeDetail: { slug: string; name: string; cook?: boolean; returnTo?: 'MealPlan' | 'Cookbooks' };
   AddRecipe: undefined;
-  RecipeEdit: { slug: string; name: string; autoParse?: boolean; generatePhoto?: boolean };
+  RecipeEdit: { slug: string; name: string; autoParse?: boolean; generatePhoto?: boolean; initialSave?: boolean };
 };
 
 export type ShoppingStackParams = {

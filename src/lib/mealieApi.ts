@@ -775,17 +775,18 @@ export const api = {
       body: JSON.stringify({ name }),
     }, undefined, { screen: 'recipes', name }),
 
-  updateRecipe: (slug: string, data: Partial<Recipe>) =>
+  // The POST already announced creation. Only the editor opened by that POST suppresses its first PUT.
+  updateRecipe: (slug: string, data: Partial<Recipe>, options?: { initialSave?: boolean }) =>
     withMealPlanChange(request(schemas.recipeSchema, `/api/recipes/${slug}`, {
       method: 'PUT',
       body: JSON.stringify(data),
-    })),
+    }, undefined, options?.initialSave ? false : undefined)),
 
   deleteRecipe: async (slug: string, name?: string, recipeId?: string) => {
     // Mealie removes the media with the recipe. A preview is published only on confirmed deletion.
     const snapshot = await prepareRecipeRemoval(recipeId);
     return withMealPlanChange(requestVoid('/api/recipes/' + slug, { method: 'DELETE' }, snapshot?.scope,
-      { screen: 'recipes', name, photo: snapshot?.photo }));
+      { screen: 'recipes', name, photo: snapshot?.photo, avatar: snapshot?.avatar }));
   },
 
   // Recipe image (multipart) — returns { image: <newVersion> }

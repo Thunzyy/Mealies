@@ -70,6 +70,9 @@ export async function notificationPhoto(scope: PushScope, activity: Activity, us
     user ? decode(protectedImage(memberAvatarUrl(scope.serverUrl, user), scope.token), 1800) : undefined,
   ]);
   try {
-    if (scope.isCurrent()) return thumbnail(subject, avatar, Boolean(item));
+    if (scope.isCurrent()) return {
+      photo: thumbnail(subject, item ? 'cutout' : 'photo'),
+      avatar: thumbnail(avatar, 'avatar'),
+    };
   } finally { subject?.dispose(); avatar?.dispose(); }
 }

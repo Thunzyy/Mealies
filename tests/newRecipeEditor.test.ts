@@ -9,7 +9,7 @@ test('a new recipe opens its page with the editor on top, exactly as editing an 
   assert.deepEqual(routesAfterCreate(routes, 'add', { slug: 'soupe', name: 'Soupe', autoParse: true }), [
     { key: 'list', name: 'RecipesList' },
     { name: 'RecipeDetail', params: { slug: 'soupe', name: 'Soupe' } },
-    { name: 'RecipeEdit', params: { slug: 'soupe', name: 'Soupe', autoParse: true } },
+    { name: 'RecipeEdit', params: { slug: 'soupe', name: 'Soupe', autoParse: true, initialSave: true } },
   ]);
 });
 

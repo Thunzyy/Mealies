@@ -146,7 +146,7 @@ test('the actual editor save handler sends preserved content when only the recip
   type SetParams = Parameters<Parameters<typeof followSavedRecipe>[0]['dispatch']>[0];
   const dispatched: SetParams[] = [];
   const context = {
-    recipe, ...draft, slug: recipe.slug, name: 'Après', description: '', recipeYield: '', prepTime: '', performTime: '', totalTime: '',
+    route: { params: { initialSave: false } }, recipe, ...draft, slug: recipe.slug, name: 'Après', description: '', recipeYield: '', prepTime: '', performTime: '', totalTime: '',
     selectedTags: recipe.tags, selectedCategories: recipe.recipeCategory, serializeRecipeContent,
     nutrition: nutritionDraft(recipe.nutrition), invalidNutritionFields, nutritionPayload, mealieNutritionFields,
     saving: false, deletePending: { current: false }, setSaving: () => {}, Alert: { alert: () => assert.fail('Saving should not fail') }, t: (key: string) => key,

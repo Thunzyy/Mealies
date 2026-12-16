@@ -21,10 +21,33 @@ export function validPhoto(base64: string) {
   return false;
 }
 
+// Skia produces non-interlaced, 8-bit RGBA cutouts. Bound dimensions before
+// handing the bytes to a native decoder, and refuse text, EXIF and animation.
+export function validCutout(base64: string) {
+  const bytes = atob(base64);
+  if (!bytes.startsWith('\x89PNG\r\n\x1a\n')) return false;
+  const word = (offset: number) => bytes.charCodeAt(offset)*16777216 + bytes.charCodeAt(offset+1)*65536
+    + bytes.charCodeAt(offset+2)*256 + bytes.charCodeAt(offset+3);
+  let pixels = false;
+  for (let i=8; i+12<=bytes.length;) {
+    const length = word(i), type = bytes.slice(i+4,i+8);
+    const end = i+12+length;
+    if (end>bytes.length) return false;
+    if (i===8) {
+      if (type!=='IHDR' || length!==13 || ![64,96,128].includes(word(i+8)) || word(i+8)!==word(i+12)
+        || bytes.slice(i+16,i+21)!=='\x08\x06\0\0\0') return false;
+    } else if (type==='IDAT') pixels ||= length>0;
+    else if (type==='IEND') return pixels && !length && end===bytes.length;
+    else if (!['sRGB','sBIT','gAMA','cHRM'].includes(type)) return false;
+    i=end;
+  }
+  return false;
+}
+
 export function photoResponse(jpeg: string) {
   const bytes = Uint8Array.from(atob(jpeg), character => character.charCodeAt(0));
   return new Response(bytes, { headers: {
-    'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    'Content-Type': jpeg.startsWith('iVBOR') ? 'image/png' : 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'",
   } });
 }

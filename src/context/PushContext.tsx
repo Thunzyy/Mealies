@@ -296,11 +296,12 @@ function usePushSession(account: string, choices: string, managedPush: string | 
             recipeId = recipe.id;
           }
         }
-        const photo = activity.photo ?? await picture({ ...activity, recipeId });
-        return { kind, target, photo, preview: { ...activity.preview, actor, name } };
+        const images = activity.photo || activity.avatar
+          ? { photo: activity.photo, avatar: activity.avatar } : await picture({ ...activity, recipeId });
+        return { kind, target, ...images, preview: { ...activity.preview, actor, name } };
       })).then(events => reportActivities(account, scope, events)).catch(() => {});
     }, async recipeId => ({
-      scope, photo: await picture({ kind: 'recipeDeleted', target: { screen: 'recipes' }, recipeId }),
+      scope, ...await picture({ kind: 'recipeDeleted', target: { screen: 'recipes' }, recipeId }),
     }));
     const retry = setInterval(() => {
       if (AppState.currentState === 'active') void flushActivities(account, scope).catch(() => {});

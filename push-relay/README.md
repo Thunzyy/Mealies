@@ -58,7 +58,7 @@ A Cron Trigger runs every minute to retry failed sends and read Expo receipts 15
 
 ## Photo delivery
 
-Apply migration `0003_notification_photos.sql` before deploying the Worker. Node applies it on startup. The relay only accepts small JPEG previews. It sends a random URL to Expo for each pictured event, available to anyone with the link for up to two hours. Keep those paths out of logs and caches. A failed photo download leaves the text and tap destination intact.
+Apply migration `0003_notification_photos.sql` before deploying the Worker. Node applies it on startup. The relay accepts separate JPEG portraits and item thumbnails (JPEG photos or transparent PNG cutouts). Each image gets its own random HTTPS URL, available to anyone with the link for up to two hours. For household updates with a portrait, iOS receives the sender’s display name and a household-specific opaque identifier for the communication notification. Keep those paths out of logs and caches. A failed photo download leaves the text and tap destination intact.
 
 ## Expo access token and enhanced push security
 
@@ -75,7 +75,7 @@ All routes live under `/api/mobile-push/v1/` with headers `X-Mealie-Instance`, `
 | `PUT / PATCH / DELETE installation` | enrol, change one event or pause, revoke |
 | `POST client-events` | an action confirmed by Mealie on this phone |
 | `POST test` | a test notification to this phone (once a minute) |
-| `GET photos/{random-id}.jpg` | short-lived lock screen preview, no installation headers |
+| `GET photos/{random-id}.jpg or .png` | short-lived lock screen preview, no installation headers |
 | `GET messages/{id}` | destination of a received notification |
 
 ## Develop

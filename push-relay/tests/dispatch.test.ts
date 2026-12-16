@@ -36,8 +36,8 @@ test('the lock screen names the actor, item and list, then drops the preview aft
   }, start);
   await tick(store, transport, start);
   const [message] = sent[0];
-  assert.equal(message.title, 'Article ajouté · Marché');
-  assert.equal(message.body, 'Camille a ajouté « Lait ».');
+  assert.equal(message.title, 'Marché : Camille a ajouté un article à Marché');
+  assert.equal(message.body, 'Lait');
   assert.doesNotMatch(JSON.stringify(message.data), /Camille|Marché|Lait/);
   const row = await store.db.prepare('SELECT target FROM messages').first<{ target: string }>();
   assert.deepEqual(JSON.parse(row!.target), destination);
@@ -57,10 +57,10 @@ test('the recipient language controls titles and actions, keeping recipe names a
   await tick(store, transport, start);
   const meal = sent[0].find(message => message.channelId === 'mealie-planning')!;
   const recipe = sent[0].find(message => message.channelId === 'mealie-recipes')!;
-  assert.equal(meal.title, 'Meal removed · Dec 20');
-  assert.equal(meal.body, 'Sam removed “Crêpes”.');
-  assert.equal(recipe.title, 'Recipe added');
-  assert.equal(recipe.body, 'Sam added “Crêpes”.');
+  assert.equal(meal.title, 'Dec 20: Sam removed a meal');
+  assert.equal(meal.body, 'Crêpes');
+  assert.equal(recipe.title, 'Sam added a new recipe');
+  assert.equal(recipe.body, 'Crêpes');
 });
 
 test('a stale job from another channel is discarded before delivery', async () => {
@@ -138,4 +138,16 @@ test('concurrent ticks send each message once', async () => {
   await event(1);
   await Promise.all([tick(store, transport, start), tick(store, transport, start)]);
   assert.equal(sent.flat().length, 3);
+});
+
+test('shopping previews use the list, action and an unquoted item on its own line',async()=>{
+  const {store,transport,sent}=await setup();
+  await store.db.prepare("UPDATE devices SET language='en'").run();
+  await store.acceptEvent(author,null,{
+    id:uuid(143),kind:'shoppingItemAdded',target:{screen:'shopping',listId:uuid(51)},occurredAt:start,
+    preview:{actor:'Morgan',name:'chicken breast',list:'Groceries'},
+  },start);
+  await tick(store,transport,start);
+  assert.equal(sent[0][0].title,'Groceries: Morgan added a new item to Groceries');
+  assert.equal(sent[0][0].body,'chicken breast');
 });

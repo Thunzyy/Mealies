@@ -297,7 +297,7 @@ export default function RecipeEditScreen({ navigation, route }: Props) {
         tags: selectedTags,
         recipeCategory: selectedCategories,
         ...serializeRecipeContent(ingredients, steps, notes),
-      });
+      }, { initialSave: route.params.initialSave });
       followSavedRecipe(navigation, slug, saved);
       navigation.goBack();
     } catch (e) {

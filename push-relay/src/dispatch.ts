@@ -13,7 +13,7 @@ export interface ExpoMessage {
   to: string;
   title: string;
   body: string;
-  data: z.infer<typeof notificationData>;
+  data: z.infer<typeof notificationData> & { sender?: { name: string; avatar: string; key: string } };
   richContent?: { image: string };
   mutableContent?: true;
   ttl: number;
@@ -65,36 +65,53 @@ async function providerError(store: PushStore, job: PushJob, token: string, stat
   await store.settle(job.id, 'dead');
 }
 
+// Keep user-authored labels out of the translations. The second line is the
+// subject itself, so it remains readable even when the OS shortens the title.
 const actions = {
-  recipeCreated: 'add', recipeUpdated: 'edit', recipeDeleted: 'remove', recipeTimeline: 'edit',
-  shoppingItemAdded: 'add', shoppingItemDeleted: 'remove', shoppingListCreated: 'create', shoppingListDeleted: 'remove',
-  mealCreated: 'plan', mealUpdated: 'edit', mealDeleted: 'remove',
-  cookbookCreated: 'create', cookbookUpdated: 'edit', cookbookDeleted: 'remove', memberJoined: 'add',
-} as const satisfies Record<PushEventKind, string>;
-
-const verbs = {
-  en: { add: 'added', edit: 'updated', remove: 'removed', create: 'created', plan: 'planned' },
-  fr: { add: 'a ajouté', edit: 'a modifié', remove: 'a retiré', create: 'a créé', plan: 'a prévu' },
-  es: { add: 'añadió', edit: 'actualizó', remove: 'eliminó', create: 'creó', plan: 'planificó' },
-  pt: { add: 'adicionou', edit: 'alterou', remove: 'removeu', create: 'criou', plan: 'planeou' },
-  de: { add: 'hinzugefügt', edit: 'geändert', remove: 'entfernt', create: 'erstellt', plan: 'geplant' },
-};
+  recipeCreated: ['added a new recipe', 'a ajouté une recette', 'hat ein Rezept hinzugefügt', 'añadió una receta', 'adicionou uma receita'],
+  recipeUpdated: ['updated a recipe', 'a modifié une recette', 'hat ein Rezept geändert', 'actualizó una receta', 'alterou uma receita'],
+  recipeDeleted: ['removed a recipe', 'a supprimé une recette', 'hat ein Rezept entfernt', 'eliminó una receta', 'removeu uma receita'],
+  recipeTimeline: ['updated the recipe history', 'a modifié l’historique', 'hat den Verlauf geändert', 'actualizó el historial', 'alterou o histórico'],
+  shoppingItemAdded: ['added a new item', 'a ajouté un article', 'hat einen Artikel hinzugefügt', 'añadió un artículo', 'adicionou um artigo'],
+  shoppingItemDeleted: ['removed an item', 'a retiré un article', 'hat einen Artikel entfernt', 'quitó un artículo', 'removeu um artigo'],
+  shoppingListCreated: ['created a shopping list', 'a créé une liste de courses', 'hat eine Einkaufsliste erstellt', 'creó una lista de la compra', 'criou uma lista de compras'],
+  shoppingListDeleted: ['removed a shopping list', 'a supprimé une liste de courses', 'hat eine Einkaufsliste gelöscht', 'eliminó una lista de la compra', 'removeu uma lista de compras'],
+  mealCreated: ['planned a meal', 'a planifié un repas', 'hat eine Mahlzeit geplant', 'planificó una comida', 'planeou uma refeição'],
+  mealUpdated: ['updated a meal', 'a modifié un repas', 'hat eine Mahlzeit geändert', 'actualizó una comida', 'alterou uma refeição'],
+  mealDeleted: ['removed a meal', 'a retiré un repas', 'hat eine Mahlzeit entfernt', 'quitó una comida', 'removeu uma refeição'],
+  cookbookCreated: ['created a cookbook', 'a créé un livre de recettes', 'hat ein Kochbuch erstellt', 'creó un recetario', 'criou um livro de receitas'],
+  cookbookUpdated: ['updated a cookbook', 'a modifié un livre de recettes', 'hat ein Kochbuch geändert', 'actualizó un recetario', 'alterou um livro de receitas'],
+  cookbookDeleted: ['removed a cookbook', 'a supprimé un livre de recettes', 'hat ein Kochbuch entfernt', 'eliminó un recetario', 'removeu um livro de receitas'],
+  memberJoined: ['added a household member', 'a ajouté un membre au foyer', 'hat ein Haushaltsmitglied hinzugefügt', 'añadió un miembro al hogar', 'adicionou um membro ao agregado'],
+} satisfies Record<PushEventKind, [string,string,string,string,string]>;
+const languageIndex = { en: 0, fr: 1, de: 2, es: 3, pt: 4 } satisfies Record<PushLanguage, number>;
 
 function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage) {
   const stored = JSON.parse(job.target);
   const destination = target.parse(stored);
   const image = z.url({ protocol: /^https$/ }).optional().parse(stored.photoUrl);
-  const attachment = image ? { richContent: { image }, mutableContent: true as const } : {};
   const { actor, name, list } = pushPreview.optional().parse(stored.preview) ?? {};
+  const portrait = z.object({ url: z.url({ protocol: /^https$/ }), key: z.string().regex(/^[a-f0-9]{64}$/) }).optional().parse(stored.portrait);
+  const sender = actor && portrait ? { name: actor, avatar: portrait.url, key: portrait.key } : undefined;
+  const attachment = { sender, ...(image ? { richContent: { image } } : {}),
+    ...(image || sender ? { mutableContent: true as const } : {}) };
   const date = destination.screen === 'planning'
     ? new Date(destination.date).toLocaleDateString(lang, { timeZone: 'UTC', day: 'numeric', month: 'short' }) : undefined;
-  const title = [eventLabel(kind, lang), destination.screen === 'shopping' ? list : date].filter(Boolean).join(' · ');
   const subject = name || (destination.screen === 'recipes' ? destination.slug?.replace(/[-_]+/g, ' ') : undefined);
-  if (!actor || !subject) return { ...attachment, title, body: subject || actor || pushCopy(lang).openApp };
-  const verb = verbs[lang][actions[kind]];
-  const body = lang === 'de' ? actor + ' hat „' + subject + '“ ' + verb + '.'
-    : actor + ' ' + verb + (lang === 'fr' ? ' « ' + subject + ' ».' : ' “' + subject + '”.');
-  return { ...attachment, title, body };
+  const item = kind === 'shoppingItemAdded' || kind === 'shoppingItemDeleted';
+  const context = item ? list : date;
+  const prefix = context ? context + (lang === 'fr' ? ' : ' : ': ') : '';
+  if (!actor) return { ...attachment, title: prefix + eventLabel(kind, lang), body: subject || pushCopy(lang).openApp };
+  let action = actions[kind][languageIndex[lang]];
+  if (item && list) {
+    const added = kind === 'shoppingItemAdded';
+    if (lang === 'de') action = added ? `hat einen Artikel zu ${list} hinzugefügt` : `hat einen Artikel aus ${list} entfernt`;
+    else {
+      const prep = { en: added ? 'to' : 'from', fr: added ? 'à' : 'de', es: added ? 'a' : 'de', pt: added ? 'a' : 'de' };
+      action += ' ' + prep[lang] + ' ' + list;
+    }
+  }
+  return { ...attachment, title: prefix + actor + ' ' + action, body: subject || pushCopy(lang).openApp };
 }
 
 async function send(store: PushStore, transport: PushTransport, jobs: PushJob[], now: number) {
@@ -109,11 +126,13 @@ async function send(store: PushStore, transport: PushTransport, jobs: PushJob[],
       continue;
     }
     const group = groupForEvent(kind);
+    const { sender, ...content } = kind === 'test'
+      ? { title: pushCopy(device.language).testNotice, body: pushCopy(device.language).openApp, sender: undefined }
+      : notificationText(job, kind, device.language);
     pending.push({ job, message: {
       to: device.token,
-      ...(kind === 'test' ? { title: pushCopy(device.language).testNotice, body: pushCopy(device.language).openApp }
-        : notificationText(job, kind, device.language)),
-      data: { source: 'mealie-mobile-push', version: 1, installation: device.id, message: job.id },
+      ...content,
+      data: { source: 'mealie-mobile-push', version: 1, installation: device.id, message: job.id, ...(sender ? { sender } : {}) },
       ttl: Math.max(1, Math.ceil((job.occurred_at + deliveryLifetime - now) / 1000)),
       priority: 'high', sound: 'default', channelId: pushChannel(group), threadId: pushChannel(group),
       collapseId: job.id, tag: job.id,

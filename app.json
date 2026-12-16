@@ -13,7 +13,11 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "fr.pgnrd.mealiemobile",
+      "entitlements": {
+        "com.apple.developer.usernotifications.communication": true
+      },
       "infoPlist": {
+        "NSUserActivityTypes": ["INSendMessageIntent"],
         "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true

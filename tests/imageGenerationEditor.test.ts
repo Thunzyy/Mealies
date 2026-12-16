@@ -29,7 +29,7 @@ test('both ways of creating a recipe ask the editor to draw a missing photo', ()
   assert.match(add, /autoParse: parseAfterImport, generatePhoto: true/);
   assert.match(add, /openEditor\(\{ slug, name: trimmed, generatePhoto: true \}\)/);
   const routes = routesAfterCreate([{ key: 'add' }], 'add', { slug: 's', name: 'Soup', generatePhoto: true });
-  assert.deepEqual(routes.at(-1), { name: 'RecipeEdit', params: { slug: 's', name: 'Soup', generatePhoto: true } });
+  assert.deepEqual(routes.at(-1), { name: 'RecipeEdit', params: { slug: 's', name: 'Soup', generatePhoto: true, initialSave: true } });
 });
 
 test('the editor offers Generate image only when set up and writes to Mealie only on Use', () => {

@@ -10,7 +10,7 @@ const entry = z.object({ account: z.string(), event: clientEvent });
 type Entry = z.infer<typeof entry>;
 const draining = new Set<string>();
 // Images are best-effort, memory-only. After a restart a pending event still sends its text.
-const photos = new Map<string, string>();
+const photos = new Map<string, Pick<ClientEvent, 'photo' | 'avatar'>>();
 let writes: Promise<void> = Promise.resolve();
 // Entries saved by this process, once known: the periodic retry skips the storage read when none wait.
 let savedCount: number | null = null;
@@ -41,11 +41,11 @@ function editEntries(edit: (entries: Entry[]) => Entry[]) {
 }
 
 export async function reportActivities(account: string, scope: PushScope,
-  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo'>[]) {
+  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo' | 'avatar'>[]) {
   const occurredAt = Date.now();
-  await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(({ kind, target, preview, photo }) => {
+  await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(({ kind, target, preview, photo, avatar }) => {
     const id = randomUUID();
-    if (photo) photos.set(id, photo);
+    if (photo || avatar) photos.set(id, { photo, avatar });
     return { account, event: { kind, target, preview, id, occurredAt } };
   })] : entries);
   await flushActivities(account, scope);
@@ -61,7 +61,7 @@ export async function flushActivities(account: string, scope: PushScope) {
       if (!pending.length) break;
       for (const { event } of pending) {
         if (!scope.isCurrent()) return;
-        try { await publishClientEvent(scope, { ...event, photo: photos.get(event.id) }); }
+        try { await publishClientEvent(scope, { ...event, ...photos.get(event.id) }); }
         catch (error) {
           if (!(error instanceof MealieHttpError) || ![400, 403, 404, 413, 415, 422].includes(error.status)) return;
         }
