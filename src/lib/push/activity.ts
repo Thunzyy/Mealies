@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import type { ShoppingListItem } from '../../types';
+import type { ShoppingTripChange } from '../shoppingCollaboration';
 import type { ShoppingRequestScope } from '../mealieApi';
 import { previewLabel, slug, target, type ClientEvent, type PushEventKind, type PushTarget } from './contract';
 
 // Local lookup only. Do not copy these identifiers into a relay event.
-export type Activity = Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo' | 'avatar'> & { recipeId?: string };
+export type Activity = Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo' | 'avatar'> & { recipeId?: string; tripMemberIds?: string[] };
 type WriteIdentity = { serverUrl: string; token: string };
 export type ActivityHint = (PushTarget & { name?: string; list?: string; recipeIds?: string[]; recipeId?: string; photo?: string; avatar?: string }) | false;
 type WriteObserver = (identity: WriteIdentity, activities: Activity[], result: WriteOutcome) => void;
@@ -56,6 +58,22 @@ function checkedActivity(kind: PushEventKind, destination: PushTarget, name?: st
   const activity: Activity = { kind, target: parsed.data, preview: { name: previewLabel(name), list: previewLabel(list) } };
   if (recipeId) activity.recipeId = recipeId;
   return [activity];
+}
+
+const tripKinds = {
+  assigned: 'shoppingItemAssigned', unassigned: 'shoppingItemUnassigned',
+  collected: 'shoppingItemCollected', returned: 'shoppingItemReturned',
+} satisfies Record<ShoppingTripChange['action'], PushEventKind>;
+
+// Generic PUTs also cover quantity and attribution. Only notify after the collaboration
+// layer verifies that Mealie acknowledged this exact change to this item.
+export function reportShoppingTripChange(identity: WriteIdentity, item: ShoppingListItem, change: ShoppingTripChange,
+  memberIds: string[], list?: string) {
+  if (!observer || !memberIds.length) return;
+  const [activity] = checkedActivity(tripKinds[change.action], { screen: 'shopping', listId: item.shoppingListId }, itemName(item), list);
+  if (!activity) return;
+  if ('assignee' in change) activity.preview = { ...activity.preview, assignee: previewLabel(change.assignee) };
+  observer(identity, [{ ...activity, tripMemberIds: memberIds }], undefined);
 }
 
 function decodeSlug(value: string) {

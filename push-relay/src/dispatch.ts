@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { eventKind, groupForEvent, pushChannel, pushPreview, target, type notificationData, type PushEventKind, type PushLanguage } from '../../src/lib/push/contract.ts';
+import { eventKind, groupForEvent, pushChannel, pushPreview, isShoppingTripEvent, target, type notificationData, type PushEventKind, type PushLanguage } from '../../src/lib/push/contract.ts';
 import { eventLabel, pushCopy } from '../../src/lib/push/copy.ts';
 import { deliveryLifetime, type PushJob, type PushStore } from './store.ts';
 
@@ -68,12 +68,16 @@ async function providerError(store: PushStore, job: PushJob, token: string, stat
 // Keep user-authored labels out of the translations. The second line is the
 // subject itself, so it remains readable even when the OS shortens the title.
 const actions = {
-  recipeCreated: ['added a new recipe', 'a ajouté une recette', 'hat ein Rezept hinzugefügt', 'añadió una receta', 'adicionou uma receita'],
+  recipeCreated: ['added a recipe', 'a ajouté une recette', 'hat ein Rezept hinzugefügt', 'añadió una receta', 'adicionou uma receita'],
   recipeUpdated: ['updated a recipe', 'a modifié une recette', 'hat ein Rezept geändert', 'actualizó una receta', 'alterou uma receita'],
   recipeDeleted: ['removed a recipe', 'a supprimé une recette', 'hat ein Rezept entfernt', 'eliminó una receta', 'removeu uma receita'],
   recipeTimeline: ['updated the recipe history', 'a modifié l’historique', 'hat den Verlauf geändert', 'actualizó el historial', 'alterou o histórico'],
-  shoppingItemAdded: ['added a new item', 'a ajouté un article', 'hat einen Artikel hinzugefügt', 'añadió un artículo', 'adicionou um artigo'],
+  shoppingItemAdded: ['added an item', 'a ajouté un article', 'hat einen Artikel hinzugefügt', 'añadió un artículo', 'adicionou um artigo'],
   shoppingItemDeleted: ['removed an item', 'a retiré un article', 'hat einen Artikel entfernt', 'quitó un artículo', 'removeu um artigo'],
+  shoppingItemAssigned: ['assigned an item', 'a attribué un article', 'hat einen Artikel zugewiesen', 'asignó un artículo', 'atribuiu um artigo'],
+  shoppingItemUnassigned: ['removed an assignment', 'a retiré une attribution', 'hat eine Zuweisung aufgehoben', 'retiró una asignación', 'removeu uma atribuição'],
+  shoppingItemCollected: ['put an item in the cart', 'a mis un article dans le panier', 'hat einen Artikel in den Einkaufswagen gelegt', 'añadió un artículo al carrito', 'pôs um artigo no carrinho'],
+  shoppingItemReturned: ['took an item out of the cart', 'a sorti un article du panier', 'hat einen Artikel aus dem Einkaufswagen genommen', 'sacó un artículo del carrito', 'retirou um artigo do carrinho'],
   shoppingListCreated: ['created a shopping list', 'a créé une liste de courses', 'hat eine Einkaufsliste erstellt', 'creó una lista de la compra', 'criou uma lista de compras'],
   shoppingListDeleted: ['removed a shopping list', 'a supprimé une liste de courses', 'hat eine Einkaufsliste gelöscht', 'eliminó una lista de la compra', 'removeu uma lista de compras'],
   mealCreated: ['planned a meal', 'a planifié un repas', 'hat eine Mahlzeit geplant', 'planificó una comida', 'planeou uma refeição'],
@@ -90,7 +94,7 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
   const stored = JSON.parse(job.target);
   const destination = target.parse(stored);
   const image = z.url({ protocol: /^https$/ }).optional().parse(stored.photoUrl);
-  const { actor, name, list } = pushPreview.optional().parse(stored.preview) ?? {};
+  const { actor, name, list, assignee } = pushPreview.optional().parse(stored.preview) ?? {};
   const portrait = z.object({ url: z.url({ protocol: /^https$/ }), key: z.string().regex(/^[a-f0-9]{64}$/) }).optional().parse(stored.portrait);
   const sender = actor && portrait ? { name: actor, avatar: portrait.url, key: portrait.key } : undefined;
   const attachment = { sender, ...(image ? { richContent: { image } } : {}),
@@ -98,6 +102,23 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
   const date = destination.screen === 'planning'
     ? new Date(destination.date).toLocaleDateString(lang, { timeZone: 'UTC', day: 'numeric', month: 'short' }) : undefined;
   const subject = name || (destination.screen === 'recipes' ? destination.slug?.replace(/[-_]+/g, ' ') : undefined);
+  if (isShoppingTripEvent(kind)) {
+    let action = actions[kind][languageIndex[lang]];
+    if (assignee && kind === 'shoppingItemAssigned') {
+      action = {
+        en: `assigned an item to ${assignee}`, fr: `a attribué un article à ${assignee}`,
+        de: `hat ${assignee} einen Artikel zugewiesen`, es: `asignó un artículo a ${assignee}`, pt: `atribuiu um artigo a ${assignee}`,
+      }[lang];
+    } else if (assignee && kind === 'shoppingItemUnassigned') {
+      action = {
+        en: `unassigned an item from ${assignee}`, fr: `a retiré un article à ${assignee}`,
+        de: `hat die Zuweisung an ${assignee} aufgehoben`, es: `quitó la asignación a ${assignee}`, pt: `removeu a atribuição a ${assignee}`,
+      }[lang];
+    }
+    const title = actor ? actor + ' ' + action : eventLabel(kind, lang);
+    const body = [subject, !actor && assignee, list].filter(Boolean).join(' · ') || pushCopy(lang).openApp;
+    return { ...attachment, title, body };
+  }
   const item = kind === 'shoppingItemAdded' || kind === 'shoppingItemDeleted';
   const context = item ? list : date;
   const prefix = context ? context + (lang === 'fr' ? ' : ' : ': ') : '';

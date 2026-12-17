@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { tick, type ExpoMessage, type ExpoStatus, type PushTransport } from '../src/dispatch.ts';
 import { PushStore, type Caller } from '../src/store.ts';
 import { openSqlite } from '../src/sqlite-db.ts';
+import { sha256 } from '../src/instance.ts';
+import { tripRecipientInput } from '../../src/lib/push/contract.ts';
 import { pushToken, uuid } from './helpers.ts';
 
 const start = Date.UTC(2026, 11, 9, 12);
@@ -61,8 +63,50 @@ test('the recipient language controls titles and actions, keeping recipe names a
   const recipe = sent[0].find(message => message.channelId === 'mealie-recipes')!;
   assert.equal(meal.title, 'Dec 20: Sam removed a meal');
   assert.equal(meal.body, 'Crêpes');
-  assert.equal(recipe.title, 'Sam added a new recipe');
+  assert.equal(recipe.title, 'Sam added a recipe');
   assert.equal(recipe.body, 'Crêpes');
+});
+
+test('shopping trip alerts are opt-in, localized, and keep display names out of navigation', async () => {
+  const { store, transport, sent } = await setup(2);
+  const kinds = ['shoppingItemAssigned', 'shoppingItemUnassigned', 'shoppingItemCollected', 'shoppingItemReturned'] as const;
+  const destination = { screen: 'shopping', listId: uuid(51) } as const;
+  const recipient = { ...author, id: uuid(10) };
+  await store.update('d0', recipient, { kinds: [...kinds], enabled: true });
+  await store.update('d1', { ...author, id: uuid(11) }, { kinds: [...kinds], enabled: true });
+  for (const [index, kind] of kinds.entries()) {
+    await store.acceptEvent(author, null, {
+      id: uuid(700 + index), kind, target: destination, occurredAt: start,
+      tripRecipients: [await sha256(tripRecipientInput(uuid(700 + index), recipient.id))],
+      preview: { actor: 'Camille', name: 'Lait', list: 'Marché', assignee: index < 2 ? 'Sam' : undefined },
+    }, start);
+  }
+  await tick(store, transport, start);
+  assert.deepEqual(sent.flat().map(message => message.title).sort(), [
+    'Camille a attribué un article à Sam', 'Camille a retiré un article à Sam',
+    'Camille a mis un article dans le panier', 'Camille a sorti un article du panier',
+  ].sort());
+  for (const message of sent.flat()) {
+    assert.equal(message.to, pushToken(0));
+    assert.equal(message.body, 'Lait · Marché');
+    assert.doesNotMatch(JSON.stringify(message.data), /Camille|Sam|Marché|Lait/);
+  }
+});
+
+test('missing trip recipients, disabled preferences and nonmembers never receive a trip alert', async () => {
+  const { store, transport, sent } = await setup();
+  const recipient = { ...author, id: uuid(10) };
+  const event = { id: uuid(810), kind: 'shoppingItemCollected', target: { screen: 'shopping', listId: uuid(51) }, occurredAt: start } as const;
+  const digest = await sha256(tripRecipientInput(event.id, recipient.id));
+  assert.equal(await store.acceptEvent(author, null, { ...event, tripRecipients: [digest] }, start), 0);
+  await store.update('d0', recipient, { kind: event.kind, enabled: true });
+  assert.equal(await store.acceptEvent(author, null, { ...event, id: uuid(811) }, start), 0);
+  const id = uuid(812);
+  assert.equal(await store.acceptEvent(author, new Map(), {
+    ...event, id, tripRecipients: [await sha256(tripRecipientInput(id, recipient.id))],
+  }, start), 0);
+  await tick(store, transport, start);
+  assert.equal(sent.length, 0);
 });
 
 test('a stale job from another channel is discarded before delivery', async () => {
@@ -150,7 +194,7 @@ test('shopping previews use the list, action and an unquoted item on its own lin
     preview:{actor:'Morgan',name:'chicken breast',list:'Groceries'},
   },start);
   await tick(store,transport,start);
-  assert.equal(sent[0][0].title,'Morgan added a new item to Groceries');
+  assert.equal(sent[0][0].title,'Morgan added an item to Groceries');
   assert.equal(sent[0][0].body,'chicken breast');
 });
 

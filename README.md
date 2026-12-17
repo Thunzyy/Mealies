@@ -60,7 +60,8 @@ The app keeps your Mealie token in your phone’s secure storage.
 
 | Feature | How it works |
 | --- | --- |
-| **Household notifications** | Choose which changes to recipes, shopping lists and meals trigger a push notification when someone else in your household uses Mealie's. See who added what, the recipe or list name and a photo when available. |
+| **Household notifications** | Choose which changes to recipes, shopping lists and meals trigger a push notification when someone else in your household uses Mealie's. See who added what, the recipe or list name and a photo when available. If you have items assigned to you on a list, you can get alerts when someone assigns an item, removes an assignment or moves an item in or out of the cart. |
+| **Self-hosted services** | Use the shared services or host your own [image catalog CMS](cms/README.md) and [push relay](push-relay/README.md). Configure each address independently in Settings. |
 | **Meal reminders** | Set a weekly reminder to plan your meals. Get an alert at mealtime, 15 minutes before or when you need to start cooking based on the recipe’s duration. |
 | **Daily nutrition goals** | Set targets for calories, protein, carbs and fat. Compare each day’s planned meals with your targets and see where nutrition data is missing. You can also log your weight and follow your progress. |
 | **Random meal plans** | Keep the meals you’ve picked and shuffle the rest of the week. **Balance with my goals** uses recipe nutrition to find combinations that bring each day closer to your targets. Enable **Double portions** to let the planner suggest a second serving when it helps. |

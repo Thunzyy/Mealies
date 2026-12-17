@@ -19,7 +19,12 @@ export interface ShoppingCollaboration {
   checked: boolean;
 }
 
+export type ShoppingTripChange =
+  | { action: 'assigned' | 'unassigned'; assignee: string }
+  | { action: 'collected' | 'returned' };
+
 export interface ShoppingCollaborationTransport {
+  onTripChange?: (item: ShoppingListItem, change: ShoppingTripChange, memberIds: string[]) => void;
   readList: (listId: string) => Promise<{ listItems: ShoppingListItem[] }>;
   update: (item: ShoppingListItem) => Promise<ShoppingListItemsCollection>;
 }
@@ -184,8 +189,21 @@ function acknowledgedItemWrite(payload: ShoppingListItem, changes: ShoppingListI
     && (sameReferences(item, payload) || (payload.checked && !item.recipeReferences?.length));
 }
 
+/** Apply the acknowledged row to the fresh list before choosing participants.
+ * Checked articles still belong to their assignees until checkout removes them. */
+function tripMembers(items: ShoppingListItem[], updated: ShoppingListItem) {
+  const members = new Set<string>();
+  for (const row of items) {
+    if (row.shoppingListId !== updated.shoppingListId) continue;
+    const owner = readShoppingCollaboration(row.id === updated.id ? updated : row).assignedTo;
+    if (owner && z.uuid().safeParse(owner.id).success) members.add(owner.id);
+  }
+  return [...members];
+}
+
 async function writeFresh(
   payload: ShoppingListItem, items: ShoppingListItem[], transport: ShoppingCollaborationTransport,
+  change?: ShoppingTripChange,
 ): Promise<ShoppingListItemsCollection> {
   guardAutomaticMerge(payload, items);
   let changes: ShoppingListItemsCollection;
@@ -196,6 +214,10 @@ async function writeFresh(
     throw new ShoppingCollaborationError('ambiguous');
   }
   if (!acknowledgedItemWrite(payload, changes)) throw new ShoppingCollaborationError('ambiguous');
+  if (change && transport.onTripChange) {
+    try { transport.onTripChange(payload, change, tripMembers(items, payload)); }
+    catch { /* Notification failures must not turn a confirmed write into a failed one. */ }
+  }
   return changes;
 }
 
@@ -222,7 +244,8 @@ export async function updateShoppingChecked(
     }
   }
   if (fresh.checked === checked) return { createdItems: [], updatedItems: [fresh], deletedItems: [] };
-  return writeFresh(buildShoppingCheckedMutation(fresh, actor, checked), listItems, transport);
+  return writeFresh(buildShoppingCheckedMutation(fresh, actor, checked), listItems, transport,
+    { action: checked ? 'collected' : 'returned' });
 }
 
 /** Preserve concurrent non-quantity edits, but never apply an old amount to a changed product or unit. */
@@ -247,6 +270,12 @@ export async function updateShoppingQuantity(
   return writeFresh({ ...fresh, quantity: nextQuantity, display: '' }, listItems, transport);
 }
 
+function assignmentChange(previous: ShoppingActor | null, next: ShoppingActor | null): ShoppingTripChange | undefined {
+  if (previous?.id === next?.id) return;
+  if (next) return { action: 'assigned', assignee: next.name };
+  if (previous) return { action: 'unassigned', assignee: previous.name };
+}
+
 export async function assignShoppingItem(
   snapshot: ShoppingListItem, assignedTo: ShoppingActor | null, transport: ShoppingCollaborationTransport,
   isCurrent: () => boolean = () => true,
@@ -262,7 +291,8 @@ export async function assignShoppingItem(
   if (sameActor(readShoppingCollaboration(fresh).assignedTo, assignedTo)) {
     return { createdItems: [], updatedItems: [fresh], deletedItems: [] };
   }
-  return writeFresh(buildShoppingAssignmentMutation(fresh, assignedTo), listItems, transport);
+  return writeFresh(buildShoppingAssignmentMutation(fresh, assignedTo), listItems, transport,
+    assignmentChange(readShoppingCollaboration(fresh).assignedTo, assignedTo));
 }
 
 /** Self-selection only. Re-reading detects intervening choices; Mealie has no atomic claim API. */
@@ -285,7 +315,8 @@ export async function claimShoppingItem(
   if (sameActor(current, next)) {
     return { createdItems: [], updatedItems: [fresh], deletedItems: [] };
   }
-  return writeFresh(buildShoppingAssignmentMutation(fresh, next), listItems, transport);
+  return writeFresh(buildShoppingAssignmentMutation(fresh, next), listItems, transport,
+    assignmentChange(current, next));
 }
 
 export interface ShoppingBatchClaimResult {

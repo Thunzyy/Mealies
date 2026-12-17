@@ -2,7 +2,7 @@ import { finishShoppingList } from '../lib/shoppingMode';
 import { readSessionCache, writeSessionCache, sessionCacheKey } from '../lib/sessionCache';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { itemName } from '../lib/push/activity';
+import { itemName, reportShoppingTripChange } from '../lib/push/activity';
 import { api } from '../lib/mealieApi';
 import type { ShoppingLabel, ShoppingList, ShoppingListItem, ShoppingListWithItems } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -12,7 +12,7 @@ import { shoppingProductHistory } from '../lib/shoppingProductHistory';
 import { assignSelectedShoppingItems } from '../lib/shoppingAssignment';
 import {
   actorFromUser, claimShoppingItem, claimSelectedShoppingItems, recordShoppingAdditions, ShoppingAttributionError, ShoppingCollaborationError,
-  updateShoppingChecked, updateShoppingQuantity, type ShoppingCheckedOptions,
+  updateShoppingChecked, updateShoppingQuantity, type ShoppingCheckedOptions, type ShoppingTripChange,
 } from '../lib/shoppingCollaboration';
 import {
   applyShoppingChanges, countShoppingDuplicates, mergeShoppingDuplicates,
@@ -203,11 +203,18 @@ export function useShoppingListDetail(listId: string) {
     await refresh();
   }), [listId, runMutation, refresh, scope, user, transport, requestScope, serverUrl]);
 
+  const onTripChange = useCallback((item: ShoppingListItem, change: ShoppingTripChange, memberIds: string[]) => {
+    if (requestScope.isCurrent() && item.shoppingListId === listId) {
+      reportShoppingTripChange(requestScope, item, change, memberIds, list?.name);
+    }
+  }, [requestScope, listId, list?.name]);
+
   const toggleItem = useCallback((item: ShoppingListItem, options: ShoppingCheckedOptions = {}) => runMutation(async () => {
     if (!user) throw new Error('Session unavailable');
     if (item.shoppingListId !== listId) throw new ShoppingCollaborationError('conflict');
     const intentScope = { ...requestScope, isCurrent: () => requestScope.isCurrent() && (options.isCurrent?.() ?? true) };
     const checkedTransport = {
+      onTripChange,
       readList: (id: string) => api.getShoppingList(id, intentScope),
       update: (payload: ShoppingListItem) => api.updateShoppingItem(payload.id, payload, intentScope),
     };
@@ -221,7 +228,7 @@ export function useShoppingListDetail(listId: string) {
       : prev
       );
     } catch (error) { await refresh(); throw error; }
-  }), [runMutation, user, scope, refresh, listId, requestScope]);
+  }), [runMutation, user, scope, refresh, listId, requestScope, onTripChange]);
 
   const updateQuantity = (item: ShoppingListItem, quantity: number | undefined, isCurrent: () => boolean) => runMutation(async () => {
     if (item.shoppingListId !== listId) throw new ShoppingCollaborationError('conflict');
@@ -242,6 +249,7 @@ export function useShoppingListDetail(listId: string) {
     if (!user) throw new Error('Session unavailable');
     const intentScope = { ...requestScope, isCurrent: () => requestScope.isCurrent() && isCurrent() };
     const claimTransport = {
+      onTripChange,
       readList: (id: string) => api.getShoppingList(id, intentScope),
       update: (payload: ShoppingListItem) => api.updateShoppingItem(payload.id, payload, intentScope),
     };
@@ -258,6 +266,7 @@ export function useShoppingListDetail(listId: string) {
     if (items.some(item => item.shoppingListId !== listId)) throw new ShoppingCollaborationError('conflict');
     const intentScope = { ...requestScope, isCurrent: () => requestScope.isCurrent() && isCurrent() };
     const batchTransport = {
+      onTripChange,
       readList: (id: string) => api.getShoppingList(id, intentScope),
       update: (payload: ShoppingListItem) => api.updateShoppingItem(payload.id, payload, intentScope),
     };
@@ -271,6 +280,7 @@ export function useShoppingListDetail(listId: string) {
     if (!user || items.some(item => item.shoppingListId !== listId)) throw new ShoppingCollaborationError('conflict');
     const intentScope = { ...requestScope, isCurrent: () => requestScope.isCurrent() && isCurrent() };
     const result = await assignSelectedShoppingItems(items, assigneeId, user, {
+      onTripChange,
       readList: id => api.getShoppingList(id, intentScope),
       readMembers: () => api.getHouseholdMembers(intentScope),
       update: payload => api.updateShoppingItem(payload.id, payload, intentScope),

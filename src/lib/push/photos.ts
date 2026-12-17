@@ -62,7 +62,7 @@ export async function recipeThumbnail(url: string, token: string) {
 export async function notificationPhoto(scope: PushScope, activity: Activity, user: Member | undefined, catalogue: Catalogue) {
   if (!scope.isCurrent()) return;
   const recipe = z.uuid().safeParse(activity.recipeId).data;
-  const item = !recipe && (activity.kind === 'shoppingItemAdded' || activity.kind === 'shoppingItemDeleted')
+  const item = !recipe && activity.kind.startsWith('shoppingItem')
     ? activity.preview?.name : undefined;
   const [subject, avatar] = await Promise.all([
     recipe ? decode(protectedImage(recipeImageUrl(scope.serverUrl, recipe, undefined, 'tiny'), scope.token), 2000)

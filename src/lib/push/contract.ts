@@ -23,9 +23,22 @@ export function pushServerUrl(value: string, httpsOnly = false): string | undefi
   } catch { return undefined; }
 }
 
+export const shoppingTripEvents = [
+  'shoppingItemAssigned', 'shoppingItemUnassigned', 'shoppingItemCollected', 'shoppingItemReturned',
+] as const;
+
+export function isShoppingTripEvent(kind: PushEventKind) {
+  return shoppingTripEvents.some(event => event === kind);
+}
+
+// A new digest for each event. No raw assignee IDs in the outbox or relay payload.
+export function tripRecipientInput(eventId: string, userId: string) {
+  return JSON.stringify(['shopping-trip/v1', eventId, userId.toLowerCase()]);
+}
+
 export const pushGroups = {
   recipes: ['recipeCreated', 'recipeUpdated', 'recipeDeleted', 'recipeTimeline'],
-  shopping: ['shoppingItemAdded', 'shoppingItemDeleted',
+  shopping: ['shoppingItemAdded', 'shoppingItemDeleted', ...shoppingTripEvents,
     'shoppingListCreated', 'shoppingListDeleted'],
   planning: ['mealCreated', 'mealUpdated', 'mealDeleted'],
   cookbooks: ['cookbookCreated', 'cookbookUpdated', 'cookbookDeleted'],
@@ -92,7 +105,7 @@ export function previewLabel(value: string | null | undefined): string | undefin
 
 const label = z.string().max(128).refine(value => previewLabel(value) === value);
 export const pushPreview = z.strictObject({
-  actor: label.optional(), name: label.optional(), list: label.optional(),
+  actor: label.optional(), assignee: label.optional(), name: label.optional(), list: label.optional(),
 });
 export type PushPreview = z.infer<typeof pushPreview>;
 
@@ -101,10 +114,14 @@ export const photoSide = 256;
 export const maxPhotoCharacters = 64_000;
 export const maxAvatarCharacters = 24_000;
 export const clientEvent = z.strictObject({
+  tripRecipients: z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1).max(64).optional(),
   avatar: z.base64().max(maxAvatarCharacters).optional(),
   photo: z.base64().max(maxPhotoCharacters).optional(),
   id: z.uuidv4(), kind: eventKind, target, preview: pushPreview.optional(), occurredAt: z.int().nonnegative(),
-}).refine(event => event.target.screen === eventScreens.get(groupForEvent(event.kind)));
+}).refine(event => event.target.screen === eventScreens.get(groupForEvent(event.kind)))
+  .refine(event => isShoppingTripEvent(event.kind)
+    ? event.tripRecipients !== undefined && event.target.screen === 'shopping' && !!event.target.listId
+    : event.tripRecipients === undefined);
 export type ClientEvent = z.infer<typeof clientEvent>;
 
 export const relayMode = z.enum(['verified', 'open']);

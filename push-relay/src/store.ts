@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  defaultEventFlags, eventFlags, eventKind, language, mobileEventLifetime, pushPath, target,
+  defaultEventFlags, eventFlags, eventKind, isShoppingTripEvent, language, mobileEventLifetime, pushPath, target, tripRecipientInput,
   type ClientEvent, type PushPreferenceChange, type PushTarget, type enrollment,
 } from '../../src/lib/push/contract.ts';
 import { sha256 } from './instance.ts';
@@ -149,6 +149,8 @@ export class PushStore {
    */
   async acceptEvent(author: Caller, members: ReadonlyMap<string, { manager: boolean }> | null, event: ClientEvent, now: number, publicUrl?: string) {
     if (event.occurredAt < now - mobileEventLifetime || event.occurredAt > now + minute) return 0;
+    const trip = isShoppingTripEvent(event.kind);
+    if (trip && !event.tripRecipients?.length) return 0;
     const seen = await this.db.prepare('INSERT OR IGNORE INTO seen_events VALUES (?, ?, ?)')
       .bind(author.channel, 'app:' + author.id + ':' + event.id, now).run();
     if (!seen.meta.changes) return 0;
@@ -156,12 +158,18 @@ export class PushStore {
     const { results } = await this.db.prepare(`
       SELECT * FROM devices WHERE channel = ? AND enabled = 1 AND expires_at > ? AND activated_at <= ? AND user_id != ?
     `).bind(author.channel, now, occurredAt, author.id).all();
-    const recipients = deviceRow.array().parse(results).filter(device => {
+    const candidates = deviceRow.array().parse(results).filter(device => {
       if (device.events[event.kind] !== true) return false;
       if (!members) return event.kind !== 'memberJoined';
       const member = members.get(device.user_id);
       return member !== undefined && (event.kind !== 'memberJoined' || member.manager);
     });
+    // An audience only narrows the existing household, enrollment and preference filters.
+    // Never queue the audience itself, even for retries or notification taps.
+    const audience = new Set(event.tripRecipients);
+    const matches = trip ? await Promise.all(candidates.map(async device =>
+      audience.has(await sha256(tripRecipientInput(event.id, device.user_id))))) : undefined;
+    const recipients = matches ? candidates.filter((_, index) => matches[index]) : candidates;
     if (recipients.length) {
       const writes: Stmt[] = [];
       const save = (data: string | undefined, allowCutout: boolean) => {

@@ -6,7 +6,7 @@ import {
   SHOPPING_COLLABORATION_KEY, ShoppingAttributionError, ShoppingCollaborationError,
   actorFromUser, assignShoppingItem, claimShoppingItem, canReadShoppingChoice, buildShoppingAddedExtras, buildShoppingAssignmentMutation,
   buildShoppingCheckedMutation, readShoppingCollaboration, recordShoppingAdditions, updateShoppingChecked,
-  type ShoppingActor, type ShoppingCollaborationTransport,
+  updateShoppingQuantity, type ShoppingActor, type ShoppingCollaborationTransport,
 } from '../src/lib/shoppingCollaboration';
 
 const mother: ShoppingActor = { id: 'synthetic-mother', name: 'Mère' };
@@ -86,6 +86,32 @@ function store(initial: ShoppingListItem[]) {
   return { transport, writes, get items() { return items; }, get reads() { return reads; },
     setItems: (next: ShoppingListItem[]) => { items = structuredClone(next); } };
 }
+
+test('trip alerts use only post-write assignees on this list, including items in the cart', async () => {
+  const sam = { id: crypto.randomUUID(), name: 'Sam' };
+  const lee = { id: crypto.randomUUID(), name: 'Lee' };
+  const picked = buildShoppingCheckedMutation(buildShoppingAssignmentMutation(item('milk'), sam), mother, true);
+  const shared = store([item(), picked]);
+  const alerts: unknown[] = [];
+  shared.transport.onTripChange = (_, change, recipients) => alerts.push([change, recipients]);
+  await assignShoppingItem(shared.items[0], lee, shared.transport);
+  await assignShoppingItem(shared.items[0], lee, shared.transport);
+  await updateShoppingQuantity(shared.items[0], 3, shared.transport);
+  await updateShoppingChecked(shared.items[0], mother, true, shared.transport);
+  await updateShoppingChecked(shared.items[0], mother, false, shared.transport);
+  await assignShoppingItem(shared.items[0], sam, shared.transport);
+  await assignShoppingItem(shared.items[0], null, shared.transport);
+  assert.deepEqual(alerts, [
+    [{ action: 'assigned', assignee: 'Lee' }, [lee.id, sam.id]],
+    [{ action: 'collected' }, [lee.id, sam.id]],
+    [{ action: 'returned' }, [lee.id, sam.id]],
+    [{ action: 'assigned', assignee: 'Sam' }, [sam.id]],
+    [{ action: 'unassigned', assignee: 'Sam' }, [sam.id]],
+  ]);
+  shared.transport.update = async payload => response({ ...payload, id: 'merged' });
+  await assert.rejects(assignShoppingItem(shared.items[0], lee, shared.transport), ShoppingCollaborationError);
+  assert.equal(alerts.length, 5);
+});
 
 test('self-selection and release preserve authors and never put an article in the cart', async () => {
   const initial = item('rice', { extras: buildShoppingAddedExtras(mother, { foreign: 'retained' }) });

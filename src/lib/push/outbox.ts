@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import { z } from 'zod';
 import { MealieHttpError } from '../mealieApi';
 import { publishClientEvent, type PushScope } from './client';
-import { clientEvent, mobileEventLifetime, type ClientEvent } from './contract';
+import type { Activity } from './activity';
+import { clientEvent, mobileEventLifetime, tripRecipientInput, type ClientEvent } from './contract';
 
 const storageKey = 'mealie_mobile.push_outbox.v1';
 const entry = z.object({ account: z.string(), event: clientEvent });
@@ -41,12 +42,18 @@ function editEntries(edit: (entries: Entry[]) => Entry[]) {
 }
 
 export async function reportActivities(account: string, scope: PushScope,
-  activities: Pick<ClientEvent, 'kind' | 'target' | 'preview' | 'photo' | 'avatar'>[]) {
+  activities: Activity[]) {
   const occurredAt = Date.now();
-  await editEntries(entries => scope.isCurrent() ? [...entries, ...activities.map(({ kind, target, preview, photo, avatar }) => {
+  const prepared = await Promise.all(activities.map(async ({ kind, target, preview, photo, avatar, tripMemberIds }) => {
     const id = randomUUID();
+    const tripRecipients = tripMemberIds && await Promise.all(tripMemberIds.map(userId =>
+      digestStringAsync(CryptoDigestAlgorithm.SHA256, tripRecipientInput(id, userId))));
+    return { event: { kind, target, preview, id, occurredAt, tripRecipients }, photo, avatar };
+  }));
+  await editEntries(entries => scope.isCurrent() ? [...entries, ...prepared.map(({ event, photo, avatar }) => {
+    const { id } = event;
     if (photo || avatar) photos.set(id, { photo, avatar });
-    return { account, event: { kind, target, preview, id, occurredAt } };
+    return { account, event };
   })] : entries);
   await flushActivities(account, scope);
 }

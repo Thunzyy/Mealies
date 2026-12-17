@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activitiesForWrite, itemName } from '../src/lib/push/activity';
+import { activitiesForWrite, itemName, observeMealieWrites, reportShoppingTripChange, type Activity } from '../src/lib/push/activity';
 import { clientEvent, eventFlags, eventKind, previewLabel, pushGroups } from '../src/lib/push/contract';
 
 const listId = '12345678-0000-4000-8000-012345678901';
@@ -29,6 +29,25 @@ test('one addition including merges, no extra alert on check, edit or attributio
   assert.equal(itemName({ food: { name: 'Oignon' }, note: 'rouge' }), 'Oignon');
   assert.equal(activitiesForWrite(shopping + 'lists', 'POST', { name: 'Marché', id: listId })[0].preview?.name, 'Marché');
   assert.equal(activitiesForWrite(shopping + 'lists/' + listId, 'DELETE', null, { screen: 'shopping', name: 'Marché' })[0].preview?.name, 'Marché');
+});
+
+test('trip events without assigned shoppers never become household broadcasts', () => {
+  const received: Activity[] = [];
+  const stop = observeMealieWrites((_, events) => received.push(...events));
+  const identity = { serverUrl: 'http://example.test', token: 'test' };
+  const row = { id: 'one', shoppingListId: listId, checked: false, note: 'Milk', position: 0 };
+  try {
+    reportShoppingTripChange(identity, row, { action: 'collected' }, [], 'Market');
+    assert.equal(received.length, 0);
+    reportShoppingTripChange(identity, row, { action: 'assigned', assignee: 'sam@example.org' }, [listId], 'Market');
+    assert.equal(received[0].kind, 'shoppingItemAssigned');
+    assert.deepEqual(received[0].preview, { name: 'Milk', list: 'Market', assignee: undefined });
+    const event = { kind: received[0].kind, target: received[0].target, id: crypto.randomUUID(), occurredAt: 123 };
+    assert.equal(clientEvent.safeParse(event).success, false);
+    assert.equal(clientEvent.safeParse({ ...event, tripRecipients: [] }).success, false);
+    assert.equal(clientEvent.safeParse({ ...event, tripRecipients: [listId] }).success, false);
+    assert.equal(clientEvent.safeParse({ ...event, tripRecipients: ['a'.repeat(64)] }).success, true);
+  } finally { stop(); }
 });
 
 test('only the added recipes are shown for a grocery batch', () => {
