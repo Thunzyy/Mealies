@@ -8,6 +8,8 @@ import CataloguePhoto from './CataloguePhoto';
 import ActionButton from './ActionButton';
 import CloseButton from './CloseButton';
 import CookPage from './CookPage';
+import { useRoute } from '@react-navigation/native';
+import { reviewAfterCompletion } from '../lib/storeReview';
 import AppSheet from './AppSheet';
 import CookTimerFloat, { initialTimerFloatPlace, type TimerFloatPlace } from './CookTimerFloat';
 import StepPhoto from './StepPhoto';
@@ -76,6 +78,12 @@ export default function CookModeModal({ visible, initialStep, initialTimerOpen, 
     steps: props.steps, timer: timer.state, timerLabel, restore: timer.restore, reset: timer.reset, setTimerLabel, abandonRef: abandonTimerRef,
   });
   const wasVisible = useRef(false);
+  const route = useRoute();
+  const finish = () => {
+    setStartedAt(undefined);
+    props.onClose();
+    if (timer.state.status === 'idle') reviewAfterCompletion(route.key, () => !wasVisible.current);
+  };
 
   useEffect(() => {
     if (visible && !wasVisible.current) {
@@ -108,7 +116,7 @@ export default function CookModeModal({ visible, initialStep, initialTimerOpen, 
 
   return <CookPage visible={visible} onClose={props.onClose}>
     <CookModeViewport>
-      {visible && <CookModeContent {...props} startedAt={startedAt} onFinish={() => { setStartedAt(undefined); props.onClose(); }}
+      {visible && <CookModeContent {...props} startedAt={startedAt} onFinish={finish}
         timer={timer} timerLabel={timerLabel} setTimerLabel={setTimerLabel} panel={panel} setPanel={setPanel}
         floatPlace={floatPlace} setFloatPlace={setFloatPlace} stepIndex={Math.max(0, Math.min(stepIndex, props.steps.length - 1))} setStepIndex={setStepIndex}
         checked={checked} toggleIngredient={toggleIngredient} />}

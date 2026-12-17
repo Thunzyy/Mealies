@@ -697,6 +697,7 @@
     "launcherIconError": "Não foi possível alterar o ícone da tela inicial.",
     "app": "Aplicativo",
     "version": "Versão",
+    "rateApp": "Avaliar Mealie’s",
     "starOnGithub": "Dar uma estrela no GitHub",
     "madeWith": "Feito com",
     "madeBy": "por {{author}}",

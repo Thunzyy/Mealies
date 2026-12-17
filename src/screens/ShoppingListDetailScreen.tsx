@@ -1,3 +1,4 @@
+import { reviewAfterCompletion } from '../lib/storeReview';
 import DelayedSpinner from '../components/DelayedSpinner';
 import AppIcon from '../components/AppIcon';
 import ShoppingQuantityDialog from '../components/ShoppingQuantityDialog';
@@ -323,6 +324,9 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
     const next = shoppingMode ? null : modeScope;
     activeMode.current = next;
     setShoppingModeScope(next);
+    if (shoppingMode && list?.listItems.some(item => item.checked)) {
+      reviewAfterCompletion(route.key, () => mounted.current && !activeMode.current && latestModeScope.current === modeScope);
+    }
   };
 
   const openAssignment = (items: ShoppingListItem[], batch = false) => {

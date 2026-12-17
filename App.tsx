@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { HeroUINativeProvider } from 'heroui-native/provider';
 import { ThemeProvider, useTheme } from './src/theme';
 import { useReducedMotion } from './src/hooks/useReducedMotion';
+import { trackReviewUsage } from './src/lib/storeReview';
 import { installNotificationHandler } from './src/lib/notifications/service';
 
 installNotificationHandler();
@@ -25,6 +26,7 @@ import { CatalogueProvider } from './src/context/CatalogueContext';
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function App() {
+  useEffect(trackReviewUsage, []);
   const reducedMotion = useReducedMotion();
   const [i18nReady, setI18nReady] = useState(false);
 

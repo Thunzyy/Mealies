@@ -4,14 +4,14 @@ import {
   ClipboardList, Clock3, Cloud, CookingPot, Copy, Download, ExternalLink, Eye, Ellipsis,
   EyeOff, Globe, Heart, ImagePlus, Images, LayoutGrid, List, ListCollapse, ListFilter, LogOut, Minimize2, Minus, Monitor, Moon, Paperclip,
   Link, Pencil, Plus, RefreshCw, RotateCcw, Repeat, Search, Server, Share2, ShieldCheck, ShoppingBasket, ShoppingCart,
-  Shuffle, SlidersHorizontal, Star, Sun, Trash2, TriangleAlert, User, UserPen, UserPlus, Users, Megaphone, Utensils, WandSparkles, X,
+  MessageSquareText, Shuffle, SlidersHorizontal, Star, Sun, Trash2, TriangleAlert, User, UserPen, UserPlus, Users, Megaphone, Utensils, WandSparkles, X,
   Activity, Armchair, Bike, Cake, Dumbbell, Footprints, GripVertical, Mars, Ruler, Scale, Target, TrendingDown, TrendingUp, Venus,
   type LucideProps,
 } from 'lucide-react-native';
 import { useTheme } from '../theme';
 
 const icons = {
-  megaphone: Megaphone, bell: Bell, key: KeyRound, link: Link, reset: RotateCcw, tag: Tag, tags: Tags,
+  review: MessageSquareText, megaphone: Megaphone, bell: Bell, key: KeyRound, link: Link, reset: RotateCcw, tag: Tag, tags: Tags,
   croissant: Croissant, salad: Salad, soup: Soup, cookie: Cookie,
   utensils: Utensils, user: User, 'user-pen': UserPen, 'user-plus': UserPlus, users: Users, calendar: CalendarDays, 'calendar-plus': CalendarPlus, 'calendar-minus': CalendarMinus, 'circle-play': CirclePlay, 'arrow-up-down': ArrowUpDown, 'arrow-left-right': ArrowLeftRight, dice: Dices, note: StickyNote, basket: ShoppingBasket, cart: ShoppingCart, book: BookOpen,
   settings: SlidersHorizontal, filter: ListFilter, heart: Heart, clock: Clock3, alarm: AlarmClock, minimize: Minimize2, 'image-plus': ImagePlus, search: Search, plus: Plus,

@@ -697,6 +697,7 @@
     "launcherIconError": "Das Startbildschirm-Symbol konnte nicht geändert werden.",
     "app": "App",
     "version": "Version",
+    "rateApp": "Mealie’s bewerten",
     "starOnGithub": "Auf GitHub mit Stern markieren",
     "madeWith": "Gemacht mit",
     "madeBy": "von {{author}}",

@@ -1,3 +1,4 @@
+import { openReviewPage } from '../lib/storeReview';
 import { SettingsAppearance, settingsSurfaces } from '../components/settings/settingsAppearance';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -145,6 +146,8 @@ export default function SettingsScreen() {
         <Card>
           <PrivacyPolicyLink first />
           <SettingsRow icon="clipboard" label={t('settings.version')} value={Constants.expoConfig?.version ?? '1.0.0'} />
+          <SettingsRow external label={t('settings.rateApp')} icon="review"
+            onPress={() => { void openReviewPage().catch(() => Alert.alert(t('common.error'), t('common.actionFailed'))); }} />
           <StarProjectLink />
         </Card>
         <MadeWithLove />

@@ -697,6 +697,7 @@
     "launcherIconError": "No se pudo cambiar el icono de la pantalla de inicio.",
     "app": "Aplicación",
     "version": "Versión",
+    "rateApp": "Valorar Mealie’s",
     "starOnGithub": "Dar una estrella en GitHub",
     "madeWith": "Hecho con",
     "madeBy": "por {{author}}",

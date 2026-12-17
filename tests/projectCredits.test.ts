@@ -15,9 +15,10 @@ test('Settings credit the author with a heart and link to the GitHub project to 
   assert.match(credits, /accessibilityRole="link" accessibilityLabel=\{PROJECT_AUTHOR\}/);
   const settings = readFileSync('src/screens/SettingsScreen.tsx', 'utf8');
   // Privacy policy comes before the version, with a separator between them.
-  assert.match(settings, /<PrivacyPolicyLink first \/>\s*<SettingsRow icon="clipboard" label=\{t\('settings\.version'\)\}[^\n]*\/>\s*<StarProjectLink \/>\s*<\/Card>\s*<MadeWithLove \/>/);
+  assert.match(settings, /<PrivacyPolicyLink first \/>\s*<SettingsRow icon="clipboard" label=\{t\('settings\.version'\)\}[^\n]*\/>\s*<SettingsRow external label=\{t\('settings\.rateApp'\)\}[^]*?openReviewPage\(\)[^]*?\/>\s*<StarProjectLink \/>\s*<\/Card>\s*<MadeWithLove \/>/);
   for (const lang of ['fr', 'en', 'de', 'es', 'pt']) {
     const section = JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8')).settings;
+    assert.ok(section.rateApp?.includes('Mealie’s'), lang);
     assert.ok(section.starOnGithub?.includes('GitHub'), lang);
     assert.ok(section.madeWith, lang);
     assert.ok(section.madeBy?.includes('{{author}}') && section.madeWithLove?.includes('{{author}}'), lang);
