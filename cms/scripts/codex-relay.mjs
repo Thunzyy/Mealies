@@ -87,10 +87,17 @@ export async function processJob({job,api,generate,workspace}) {
   }finally {clearInterval(heartbeat);clearTimeout(timeout);controller.abort();}
 }
 
-export async function runRelay(configPath,{once=false}={}) {
+export async function runRelay(configPath,{once=false,check=false}={}) {
   const config=configSchema.parse(JSON.parse(await readFile(configPath,'utf8')));
   const url=new URL(config.origin);
   if(url.pathname!=='/'||url.search||url.hash||url.username||url.password||!(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname))))throw new Error('Invalid CMS origin');
+  if (check) {
+    const response = await fetch(url.origin + '/api/admin/session', {
+      headers: cmsHeaders(config, false), redirect: 'manual', signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok || (await response.json()).role !== 'automation') throw new Error('Relay access denied');
+    return;
+  }
   const workspace=join(dirname(configPath),'jobs');await mkdir(workspace,{recursive:true});
   const lockPath=join(dirname(configPath),'relay.lock');
   try {const lock=await open(lockPath,'wx');await lock.writeFile(String(process.pid));await lock.close();}
@@ -103,6 +110,8 @@ export async function runRelay(configPath,{once=false}={}) {
   }
   const log=event=>console.log(JSON.stringify({at:new Date().toISOString(),...event}));
   const stop=new AbortController();
+  // Finish a leased job before letting the Windows installer replace the relay.
+  const stopRequested = async () => (await readFile(join(dirname(configPath), 'stop-after-job'), 'utf8').catch(() => '')) === String(process.pid);
   const shutdown=()=>stop.abort();process.once('SIGTERM',shutdown);process.once('SIGINT',shutdown);
   const api=async(path,body)=>{
     const image=Buffer.isBuffer(body);
@@ -120,6 +129,7 @@ export async function runRelay(configPath,{once=false}={}) {
           const result=await processAnalysis({job,api,workspace:join(workspace,job.batch_id,String(job.contribution_id)),analyse:analyserFor(job,config)});
           log({batchId:job.batch_id,contributionId:job.contribution_id,...result});
         }
+        if (await stopRequested()) break;
         const {job}=z.object({job:jobSchema.nullable()}).parse(await api('/api/admin/generations/claim',{role:config.role,protocol:2,imageEngines:imageEnginesOf(config)}));
         if(job){
           log({jobId:job.id,status:'generating'});
@@ -132,11 +142,16 @@ export async function runRelay(configPath,{once=false}={}) {
         log({status:'unavailable',reason:/^cms_\d{3}$/.test(error?.message)?error.message:error?.name??'Error'});
       }
       if(!once)await delay(15000,undefined,{signal:stop.signal}).catch(()=>{});
-    }while(!once&&!stop.signal.aborted);
+    }while(!once&&!stop.signal.aborted && !await stopRequested());
   }finally{await unlink(lockPath).catch(()=>{});process.removeListener('SIGTERM',shutdown);process.removeListener('SIGINT',shutdown);}
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const configPath=process.argv[2];
   if(!configPath)throw new Error('Usage: node codex-relay.mjs <private-config.json> [--once]');
-  await runRelay(configPath,{once:process.argv.includes('--once')});
+  try {
+    await runRelay(configPath, { once: process.argv.includes('--once'), check: process.argv.includes('--check') });
+  } catch (error) {
+    console.error(error.message === 'Relay already running' ? error.message : 'Relay startup or connection failed');
+    process.exitCode = 1;
+  }
 }

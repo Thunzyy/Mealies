@@ -11,6 +11,7 @@ import { DashboardPanel } from './DashboardPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { UpstreamImportPanel } from './UpstreamImportPanel';
 import { NotificationsPanel } from './NotificationsPanel';
+import { GenerationStatus, useGeneration } from './GenerationStatus';
 import { prepareImage } from './prepareImage';
 import { AdminLogin, authRequest } from './AdminLogin';
 import { ToastProvider, useToast } from './toast';
@@ -37,6 +38,19 @@ const views = {
 const kindIcons = { food: Carrot, tool: Utensils } satisfies Record<CatalogueEntry['kind'], typeof Carrot>;
 const provenanceKeys = { photo: 'provenance.photo', ai: 'provenance.ai', illustration: 'provenance.illustration' } satisfies Record<NonNullable<CatalogueEntry['image']>['provenance'], MessageKey>;
 
+function readTab(): Tab {
+  const tab = new URLSearchParams(location.search).get('tab');
+  return tab === 'contributions' || tab === 'usage' || tab === 'settings' || tab === 'account' ? tab : 'catalogue';
+}
+function writeLocation(tab: Tab, id: string) {
+  const url = new URL(location.href);
+  if (tab === 'catalogue') url.searchParams.delete('tab');
+  else url.searchParams.set('tab', tab);
+  if (tab === 'catalogue' && id) url.searchParams.set('entry', id);
+  else url.searchParams.delete('entry');
+  if (url.href !== location.href) history.pushState(null, '', url);
+}
+
 function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
   const [data, setData] = useState<EntryList | null>(null);
   const [entry, setEntry] = useState<CatalogueEntry>(emptyEntry);
@@ -44,8 +58,9 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
   const [language, setLanguage] = useState('fr');
   const [languageDraft, setLanguageDraft] = useState('');
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.search).get('tab') === 'contributions' ? 'contributions' : 'catalogue');
+  const [tab, setTab] = useState<Tab>(readTab);
+  const [sending, setSending] = useState(false);
+  const selectedId = revision ? entry.id : '';
   const [contributionCounts, setContributionCounts] = useState<ContributionCounts|null>(null);
   const [contributionCountError, setContributionCountError] = useState(false);
   const [contributionPulse, setContributionPulse] = useState(0);
@@ -85,7 +100,46 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
     setData(result);
     return result;
   }
-  useEffect(() => { void refresh().catch(() => setError(t('catalogue.unavailable'))); }, []);
+  function restoreLocation(list: EntryList) {
+    const next = readTab();
+    const id = new URLSearchParams(location.search).get('entry') ?? '';
+    if (next === 'catalogue' && id !== selectedId) {
+      const row = list.entries.find(item => item.entry.id === id);
+      if (!select(row?.entry ?? emptyEntry(), row?.revision ?? 0)) {
+        writeLocation(tab, selectedId);
+        return;
+      }
+      if (id && !row) setError(t('catalogue.entryUnavailable'));
+    }
+    setTab(next);
+  }
+  useEffect(() => {
+    void refresh().then(restoreLocation).catch(() => setError(t('catalogue.unavailable')));
+  }, []);
+  useEffect(() => {
+    if (!data) return;
+    writeLocation(tab, selectedId);
+    const back = () => lock.current ? writeLocation(tab, selectedId) : restoreLocation(data);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [data, tab, selectedId, dirty, t]);
+
+  const tracking = useGeneration(api, tab === 'catalogue' && !busy ? selectedId : '', revision);
+  const incoming = tracking.current;
+  const changed = !!incoming && incoming.revision > revision;
+  useEffect(() => {
+    if (!incoming || !changed || lock.current) return;
+    // A generation changes only the image and status. Rebase local text edits only across
+    // that single revision, never across another editor's changes or a local photo upload.
+    const base = data?.entries.find(row => row.entry.id === entry.id && row.revision === revision);
+    if (dirty && (!base || incoming.job?.phase !== 'completed' || incoming.revision !== revision + 1 ||
+        JSON.stringify(base.entry.image) !== JSON.stringify(entry.image))) return;
+    setEntry(dirty ? { ...entry, image: incoming.entry.image, status: 'draft' } : incoming.entry);
+    setRevision(incoming.revision);
+    if (!dirty && !incoming.entry.translations[language]) setLanguage(Object.keys(incoming.entry.translations)[0]);
+    setData(previous => previous && ({ ...previous, entries: previous.entries.map(row =>
+      row.entry.id === entry.id ? { entry: incoming.entry, revision: incoming.revision } : row) }));
+  }, [incoming, changed, dirty, entry, revision, data, language]);
   function refreshContributions() { setContributionPulse(value=>value+1); }
   useEffect(()=>{
     const controller=new AbortController();
@@ -108,10 +162,27 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
     refreshContributions();
     return {entry:cleaned,...saved};
   }
-  async function generateImage(saved:{entry:CatalogueEntry;revision:number}) {
-    try {await api('/api/admin/generations',{method:'POST',body:JSON.stringify({entryId:saved.entry.id,expectedRevision:saved.revision})});}
-    catch(failure){throw new Error(t('editor.savedButGenerationFailed',{reason:failure instanceof Error && failure.message ? failure.message:t('editor.generationNotStarted')}));}
-    notify(t('editor.imageRequested'));
+  async function generateImage(saved: {entry: CatalogueEntry; revision: number}, failedId?: string) {
+    try {
+      if (failedId) await api('/api/admin/generations/' + failedId, { method: 'PATCH', body: JSON.stringify({ action: 'cancel' }) });
+      const response = await api('/api/admin/generations', {
+        method: 'POST', body: JSON.stringify({ entryId: saved.entry.id, expectedRevision: saved.revision }),
+      });
+      if (response.status === 201) notify(t('editor.imageRequested'));
+    } catch (failure) {
+      throw new Error(t('editor.savedButGenerationFailed', { reason: failure instanceof Error && failure.message ? failure.message : t('editor.generationNotStarted') }));
+    }
+  }
+  function requestImage() {
+    if (tracking.blocked) return;
+    void run(async () => {
+      setSending(true);
+      try {
+        const saved = (!revision || dirty) ? await persistEntry({ ...entry, status: entry.image ? 'ready' : 'draft' }, revision) : { entry, revision };
+        await generateImage(saved, tracking.job?.phase === 'failed' ? tracking.job.id : undefined);
+        if ('publishError' in saved && saved.publishError) setError(t('editor.notPublished', { reason: saved.publishError }));
+      } finally { setSending(false); }
+    });
   }
   function createFromContribution(item:Contribution,generate:boolean) {
     if(dirty && !window.confirm(t('common.discardChanges')))return;
@@ -208,25 +279,33 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
       {tab === 'settings' && <div className="settings-stack"><section className="panel language-panel"><h2>{t('language.switch')}</h2><LanguageSwitch/></section><SettingsPanel api={api}/><NotificationsPanel api={api}/><UpstreamImportPanel api={api} onChanged={() => { void refresh().catch(() => setError(t('catalogue.unavailable'))); }}/></div>}
       {tab === 'account' && <section className="panel account-panel"><p className="account-email">{email}</p><div className="account-actions"><Button variant="outline" onClick={() => { if (!dirty || window.confirm(t('common.discardChanges'))) void run(async () => { await authRequest('logout'); loggedOut(); }); }}>{t('account.logout')}</Button><Button variant="outline" onClick={() => { if (window.confirm(t('account.logoutAllConfirm'))) void run(async () => { await authRequest('logout-all'); loggedOut(); }); }}>{t('account.logoutAll')}</Button></div></section>}
       {tab === 'usage' && <DashboardPanel api={api} openTab={key => setTab(key)}/>}
-      {tab === 'catalogue' && <div className="workspace"><aside className="catalogue-list"><div className="search"><Search size={18}/><Input aria-label={t('catalogue.searchLabel')} placeholder={t('catalogue.searchPlaceholder')} value={query} onChange={event => setQuery(event.target.value)}/></div>
+      {tab === 'catalogue' && !data && !error && <p aria-live="polite">{t('dashboard.loading')}</p>}
+      {tab === 'catalogue' && data && <div className="workspace"><aside className="catalogue-list"><div className="search"><Search size={18}/><Input aria-label={t('catalogue.searchLabel')} placeholder={t('catalogue.searchPlaceholder')} value={query} onChange={event => setQuery(event.target.value)}/></div>
         <Button variant="outline" className="wide" onClick={() => select(emptyEntry(), 0)}>{t('catalogue.newEntry')}</Button>
         <p className="muted">{t('catalogue.count', { count: filtered.length })}</p><div className="entry-list">{filtered.map(item => <Button variant="outline" key={item.entry.id} aria-pressed={item.entry.id === entry.id} onClick={() => select(item.entry, item.revision)}>
           {/* Lazy, browser-cached thumbnails: only the rows scrolled into view are fetched. */}
           <span className="entry-thumb" aria-hidden="true">{item.entry.image && <img src={`/media/${item.entry.image.hash}.png`} alt="" width={36} height={36} loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }}/>}</span>
           <span className="entry-text"><span>{entryName(item.entry)}</span>{(item.entry.status === 'draft' || !item.entry.image) && <small className="entry-flag">{[item.entry.status === 'draft' ? t('status.draft') : '', !item.entry.image ? t('catalogue.imageMissing') : ''].filter(Boolean).join(' · ')}</small>}</span>
         </Button>)}</div></aside>
-        <form className="editor" onSubmit={event => { event.preventDefault(); void run(async () => {
+        <form className="editor" onSubmit={event => { event.preventDefault(); if (changed) return; void run(async () => {
           const saved=await persistEntry({...entry,status:entry.image?'ready':'draft'},revision);
           if (saved.publishError) setError(t('editor.notPublished',{reason:saved.publishError}));
           else notify(!saved.published ? t(saved.resolvedContributions ? 'editor.savedDraftResolved' : 'editor.savedDraft') : saved.resolvedContributions ? t('editor.savedResolved') : t('editor.saved'));
         }); }}><div className="editor-heading"><h2>{revision ? entryName(entry) ?? entry.id : t('catalogue.newEntry')}</h2>{(dirty || revision > 0) && <Badge variant={dirty ? 'warning' : 'default'}>{dirty ? t('editor.unsaved') : t('editor.revision', { revision })}</Badge>}</div>
           <section className="image-section"><div className="image-preview">{preview ? <img src={preview} alt={entry.kind==='tool'?t('editor.previewTool'):t('editor.previewFood')}/> : <ImagePlus size={42}/>}</div><div><h3>{t('editor.illustration')}</h3><p className="muted">{t('editor.imageHint')}</p>
+            {selectedId && !busy && <GenerationStatus tracking={tracking} changed={changed} reload={() => {
+              if (incoming && select(incoming.entry, incoming.revision)) setData(previous => previous && ({
+                ...previous, entries: previous.entries.map(row => row.entry.id === selectedId ? incoming : row),
+              }));
+            }}/>}
             <label className="upload-button">{t('editor.choosePng')}<input type="file" className="visually-hidden" accept="image/png" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (!file) return; void run(async () => {
               const prepared = await prepareImage(file, t);
               const result = z.object({ hash: z.string() }).parse(await (await api('/api/admin/images', { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: prepared })).json());
               const provenance = entry.image?.provenance ?? 'photo';
               change({ image: { hash: result.hash, provenance, source: entry.image?.source ?? '', license: defaultLicenses[provenance] } });
-            }); event.target.value = ''; }}/></label><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(async () => {const saved=(!revision || dirty)?await persistEntry({...entry,status:entry.image?'ready':'draft'},revision):{entry,revision};await generateImage(saved);if('publishError' in saved && saved.publishError)setError(t('editor.notPublished',{reason:saved.publishError}));})}>{entry.image ? t('editor.regenerateImage') : t('editor.generateImage')}</Button></div></section>
+            }); event.target.value = ''; }}/></label><Button type="button" variant="outline" size="sm" disabled={busy || tracking.blocked} onClick={requestImage}>
+              {sending ? t('generation.sending') : tracking.job?.phase === 'failed' ? t('generation.retry') : entry.image ? t('editor.regenerateImage') : t('editor.generateImage')}
+            </Button></div></section>
           <div className="columns"><label>{t('editor.id')}<Input value={entry.id} disabled={revision > 0} placeholder={t('editor.idPlaceholder')} pattern="[a-z][a-z0-9-]{1,79}" onChange={event => change({ id: event.target.value })}/></label>
             <div className="kind-field" role="group" aria-labelledby="kind-label"><span id="kind-label">{t('editor.kind')}</span><div className="kind-toggle">{(['food', 'tool'] as const).map(kind => { const Icon = kindIcons[kind]; return <button type="button" key={kind} aria-pressed={entry.kind === kind} onClick={() => { if (entry.kind !== kind) change({ kind }); }}><Icon size={17} aria-hidden="true"/>{t(kindLabels[kind])}</button>; })}</div></div></div>
           <section><h3><Globe size={19}/> {t('editor.names')}</h3><div className="language-tabs">{Object.keys(entry.translations).map(code => <Button variant="outline" type="button" key={code} aria-pressed={language === code} onClick={() => setLanguage(code)}>{languageLabel(code)}</Button>)}
@@ -245,7 +324,7 @@ function App({ email, loggedOut }: { email: string; loggedOut: () => void }) {
             setData(previous => previous ? { ...previous, entries: previous.entries.filter(row => row.entry.id !== entry.id) } : previous);
             setEntry(emptyEntry()); setRevision(0); setDirty(false); setLanguage('fr');
             if (result.publishError) setError(t('editor.notPublished', { reason: result.publishError })); else notify(t('editor.deleted'));
-          }); }}>{t('editor.delete')}</Button> : <span/>}<Button disabled={busy} className="primary">{busy ? t('common.working') : t('common.save')}</Button></footer>
+          }); }}>{t('editor.delete')}</Button> : <span/>}<Button disabled={busy || changed} className="primary">{busy ? t('common.working') : t('common.save')}</Button></footer>
         </form></div>}
       {tab === 'contributions' && <ContributionsPanel api={api} busy={busy} onAcceptPhoto={acceptPhoto} counts={contributionCountError?null:contributionCounts} refresh={`${contributionPulse}:${JSON.stringify(contributionCounts)}`} onRefresh={refreshContributions} onCreate={createFromContribution} onStatus={(item,status)=>void run(async()=>{await api(`/api/admin/contributions/${item.id}`,{method:'PATCH',body:JSON.stringify({status})});refreshContributions();})} onOpen={id=>{void refresh().then(latest=>{const row=latest.entries.find(row=>row.entry.id===id);if(row && select(row.entry,row.revision))setTab('catalogue');}).catch(()=>setError(t('catalogue.entryUnavailable')));}}/>}
       </div>

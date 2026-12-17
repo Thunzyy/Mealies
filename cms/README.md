@@ -1,6 +1,8 @@
 # Mealie catalogue CMS
 
-A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate, an administrator reviews the generated images and saves them, which publishes them, and the app downloads the published catalogue.
+A Cloudflare Worker that hosts the illustration catalogue used by the Mealie's app: ingredient and utensil images, their translations and aliases, a review queue and an admin UI. The app proposes names it cannot illustrate and downloads the published catalogue.
+
+**Process all with AI** publishes new entries after their generated images pass validation. It also publishes aliases for entries already in the public catalogue. The AI can reject clearly unrelated requests at 95% confidence or higher. Ambiguous names, user-submitted photos and existing draft illustrations stay available for manual review. Images requested individually remain drafts until an administrator saves them.
 
 You can run your own instance instead of using the public bank. The app and the CMS share only the contract in [`shared/catalogue-contract/`](../shared/catalogue-contract/); the CMS must not import from `src/` (enforced by `tests/codeBoundaries.test.ts` at the repository root).
 
@@ -120,9 +122,16 @@ Migration 0014 replaces the former relay tables with a single `executors` table;
 
 ### On a relay (`server` or `pc`)
 
-A relay polls the CMS for work, calls Codex, Claude Code, Grok Build or a provider API, and uploads the results as drafts. It opens no inbound port, and jobs wait while it is off. Relays that predate this setting keep working as `pc`. They still handle images, and they only receive Claude batches whose model starts with `claude-`.
+A relay polls the CMS for work, calls Codex, Claude Code, Grok Build or a provider API, and uploads the results. Update the relay to enable automatic rejection in bulk processing. It opens no inbound port, and jobs wait while it is off. Relays that predate this setting keep working as `pc`. They still handle images, and they only receive Claude batches whose model starts with `claude-`.
 
-On Windows, with the Codex CLI installed for your account:
+On Windows, install Node.js 22+ and the Codex CLI for your Windows account. Run `codex login`.
+Open Settings → PC relay in the CMS and download the Windows ZIP. Extract it and run `Installer.cmd`.
+Check that the displayed origin matches your CMS before entering the automation token and, if required, the Cloudflare Access service token pair.
+The download contains the site address and the executable scripts, with no credentials. Reinstalling for the same origin reuses the saved credentials.
+Use `Reconfigurer.cmd` to replace them. The installer checks the automation role before replacing the local configuration.
+The CMS shows the last contact time and refreshes the status while the help is open.
+
+For a source installation, run `npm ci` in `cms/` first, then:
 
 1. Create `cms/.dev.vars.production`, a JSON file with at least `{ "AUTOMATION_TOKEN": "<the same token you set on the Worker>" }`. If the CMS is behind Cloudflare Access, add `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` for an Access service token.
 2. Run the installer, passing your CMS address:
@@ -133,7 +142,7 @@ On Windows, with the Codex CLI installed for your account:
 
    Optional switches: `-SecretsFile <path>` to read the secrets elsewhere, `-NoStartup` to skip the Startup shortcut, `-NoStart` to install without launching the relay.
 
-The installer writes a private configuration under `%LOCALAPPDATA%\MealieCatalogue\relay` and creates a shortcut; the relay itself is `scripts/codex-relay.mjs`. The installer does not write a `role`; add one by hand to the relay configuration (and again after re-running the installer): `pc` (the default), or `"role": "server"` when the relay runs on the machine that hosts the CMS, which also needs `LOCAL_EXECUTOR=1` on the CMS. Engine and model choices are set in the CMS admin UI, not in the relay.
+The installer copies the bundled relay and private configuration to `%LOCALAPPDATA%\MealieCatalogue\relay` and creates a desktop shortcut and a Windows Startup shortcut. The original source or download can then be moved. Set the configuration's `role` to `pc` (the default), or `"role": "server"` when the relay runs on the machine that hosts the CMS, which also needs `LOCAL_EXECUTOR=1` on the CMS. Engine and model choices are set in the CMS admin UI, not in the relay.
 
 ## Email notifications
 

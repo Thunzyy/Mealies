@@ -1,3 +1,4 @@
+import { CATALOGUE_CHANGED, publish, RequestError, type StateRow } from './publication';
 import { z } from 'zod';
 import { AuthError, authRoutes, role } from './auth';
 import { catalogueConflicts, contributionBatchSchema, contributionSchema, entrySchema, manifestSchema, normalizeCatalogueName, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
@@ -8,6 +9,7 @@ import { importBatch, UpstreamUnavailableError } from './upstream-import';
 import { catalogueOrigin } from '../../shared/catalogue-contract/origin';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
+import { executorOnline } from './execution';
 import { generationRoutes, getSettings } from './generation';
 import { contributionList, contributionStatus, contributionSummary, indexLegacyToolNames, ProposalError, ToolIndexPendingError, toolRequestKey } from './contributions';
 import { EntryWriteError, saveEntry } from './entries';
@@ -42,12 +44,8 @@ export interface Env {
   AUTH_LIMIT: RateLimit;
   IMPORT_LIMIT: RateLimit;
 }
-interface StateRow { draft_revision: number; publication_revision: number; current_snapshot: string | null }
 interface EntryRow { id: string; revision: number; document: string; updated_at: string }
 interface SnapshotRow { id: string; revision: number; document: string; created_at: string }
-class RequestError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
 const response = (body: Parameters<typeof JSON.stringify>[0], status = 200) => Response.json(body, { status });
 const now = () => new Date().toISOString();
 
@@ -99,37 +97,6 @@ async function publishCurrent(env: Env, actor: string, attempt = 0): Promise<voi
     throw error;
   }
 }
-/** Snapshots kept for restore; older ones are pruned at each publication. */
-const KEPT_SNAPSHOTS = 30;
-const CATALOGUE_CHANGED = 'Le catalogue a changé. Rechargez avant de publier.';
-
-async function publish(env: Env, entries: CatalogueEntry[], expected: StateRow, actor: string) {
-  const published = entries.filter(entry => entry.status === 'ready');
-  const conflicts = catalogueConflicts(published,'publish');
-  if (conflicts.length) throw new RequestError(409, `Noms ambigus : ${conflicts.slice(0, 10).join('; ')}`);
-  const available = await env.DB.prepare('SELECT hash FROM media WHERE uploaded=1').all<{ hash: string }>();
-  const availableHashes = new Set(available.results.map(item => item.hash));
-  for (const entry of published) {
-    if (!entry.image || !availableHashes.has(entry.image.hash)) throw new RequestError(409, `Image manquante : ${entry.id}`);
-  }
-  const revision = expected.publication_revision + 1;
-  const timestamp = now();
-  const id = crypto.randomUUID();
-  const manifest = manifestSchema.parse({ schemaVersion: 1, revision, publishedAt: timestamp, entries: published });
-  const serialized = JSON.stringify(manifest);
-  if (serialized.length > 8_000_000) throw new RequestError(413, 'Catalogue trop volumineux pour cette version.');
-  const result = await env.DB.batch([
-    env.DB.prepare('INSERT INTO snapshots(id,revision,document,created_at) SELECT ?,?,?,? FROM catalogue_state WHERE id=1 AND draft_revision=? AND publication_revision=?')
-      .bind(id, revision, serialized, timestamp, expected.draft_revision, expected.publication_revision),
-    env.DB.prepare('UPDATE catalogue_state SET publication_revision=?, current_snapshot=? WHERE id=1 AND EXISTS(SELECT 1 FROM snapshots WHERE id=?)').bind(revision, id, id),
-    env.DB.prepare("UPDATE media SET published=1 WHERE hash IN (SELECT json_extract(value,'$.image.hash') FROM json_each(?,'$.entries')) AND EXISTS(SELECT 1 FROM snapshots WHERE id=?)").bind(serialized, id),
-    env.DB.prepare("INSERT INTO audit(actor,action,entity_id,created_at) SELECT ?,'publish',?,? WHERE EXISTS(SELECT 1 FROM snapshots WHERE id=?)").bind(actor, id, timestamp, id),
-    env.DB.prepare('DELETE FROM snapshots WHERE revision<=? AND EXISTS(SELECT 1 FROM snapshots WHERE id=?)').bind(revision - KEPT_SNAPSHOTS, id),
-  ]);
-  if (!result[0].meta.changes) throw new RequestError(409, CATALOGUE_CHANGED);
-  return { revision, id };
-}
-
 // Loaded on demand: smtp.ts needs cloudflare:sockets, which only exists in the Workers runtime (tests import this module under Node).
 const sendMail: MailSender = async (settings, password, mail) => (await import('./notifications/smtp')).sendWithWorkerMailer(settings, password, mail);
 
@@ -220,6 +187,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (notificationResponse) return notificationResponse;
   const generationResponse = await generationRoutes(request, env.DB, actor, { localExecutor: env.LOCAL_EXECUTOR === '1' });
   if (generationResponse) return generationResponse;
+  if (path === '/api/admin/relay' && request.method === 'GET') {
+    if (actor !== 'admin') throw new RequestError(403, 'Administration requise.');
+    const lastSeen = await env.DB.prepare("SELECT last_seen FROM executors WHERE role='pc'").first<string>('last_seen');
+    return response({ connected: executorOnline('pc', lastSeen, Date.now()), lastSeen });
+  }
   if (path === '/api/admin/session' && request.method === 'GET') return response({ role: actor });
   if (path === '/api/admin/entries' && request.method === 'GET') {
     const { current, published, rows: entries } = await catalogueView(env);

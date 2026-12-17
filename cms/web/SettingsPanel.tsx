@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Button } from './ui/button';
+import { RelayHelp } from './RelayHelp';
 import { Input } from './ui/input';
 import { useToast } from './toast';
 import { defaultSettings, settingsSchema, type Settings } from '../src/generation';
@@ -109,6 +110,7 @@ export function SettingsPanel({ api }: { api: (path: string, options?: RequestIn
     }).catch(failure => setError(failureText(failure, 'common.saveFailed'))).finally(() => setBusy(false));
   }}>
     <h2>{t('settings.title')}</h2>
+    <RelayHelp api={api}/>
     {error && <p className="error" role="alert">{error}</p>}
     <fieldset disabled={busy || revision === null}><legend>{t('settings.analysis')}</legend>
       <label>{t('settings.runner')}<select value={value.analysisRunner} onChange={event => setAnalysisRunner(runnerSchema.parse(event.target.value))}>{placeOptions(value.analysisRunner)}</select></label>
