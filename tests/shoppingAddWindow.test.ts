@@ -6,12 +6,10 @@ import { splitLeadingQuantity } from '../src/lib/shoppingPresentation';
 const screen = readFileSync('src/screens/ShoppingListDetailScreen.tsx', 'utf8');
 const sheet = readFileSync('src/components/ShoppingAddSheet.tsx', 'utf8');
 
-test('adding articles is the shared fitted sheet, which stays open for the next article', () => {
+test('adding articles uses the shared fitted sheet', () => {
   assert.match(screen, /<ShoppingAddSheet busy=\{adding \|\| mutationBusy\} onAdd=\{addArticle\} onClose=\{closeAddItem\} \/>/);
   assert.doesNotMatch(screen, /t\('shopping\.addItemTitle'\)\} fullScreen/);
   assert.match(sheet, /<AppSheet visible expand title=\{t\('shopping\.addItemTitle'\)\}/);
-  const addArticle = screen.slice(screen.indexOf('const addArticle = async'), screen.indexOf('const openAddItem'));
-  assert.doesNotMatch(addArticle, /setAddItemScope\(null\)/, 'An addition does not close the sheet');
 });
 
 test('usual articles, the foods most used by recipes with their count, then every article on scroll', () => {
@@ -23,10 +21,10 @@ test('usual articles, the foods most used by recipes with their count, then ever
   assert.doesNotMatch(sheet, /showMore|Show more/);
 });
 
-test('an added row shows its added state and cannot add the same article twice in one opening', () => {
-  assert.match(sheet, /<IconCircle icon="basket" filled=\{done\}>/, 'an added article fills its basket, no check glyph');
-  assert.match(sheet, /selected=\{done \|\| picked\} busy=\{loading\} disabled=\{busy && !done\}/);
-  assert.match(sheet, /if \(!name\.trim\(\) \|\| busy \|\| pendingRef\.current \|\| added\.has\(key\)\) return;/);
+test('the chosen article has a visible and accessible selection independent of the search', () => {
+  assert.match(sheet, /const picked = selected\?\.key === item\.key/);
+  assert.match(sheet, /selected=\{picked\} disabled=\{busy \|\| pending\} onPress=\{\(\) => pickItem\(item\)\}/);
+  assert.match(sheet, /<Tick selected=\{picked\} \/>/);
 });
 
 test('a leading number typed before an article is its quantity', () => {
@@ -40,10 +38,10 @@ test('a leading number typed before an article is its quantity', () => {
 
 test('choosing a suggestion or closing the keyboard never submits the draft', () => {
   assert.match(sheet, /onSubmitEditing=\{Keyboard.dismiss\}/);
-  assert.match(sheet, /onPress: addTyped/);
+  assert.match(sheet, /onPress: addArticle/);
   const rows = sheet.slice(sheet.indexOf('const renderRow'));
-  assert.doesNotMatch(rows, /onAdd\(|addTyped\(/);
-  assert.match(rows, /changeField\(typed.quantity/);
+  assert.doesNotMatch(rows, /onAdd\(|addArticle\(/);
+  assert.match(rows, /onPress=\{\(\) => changeCategory\(value\)\}/);
 });
 
 test('cart and progress are exclusive to the active trip', () => {

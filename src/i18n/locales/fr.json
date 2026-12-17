@@ -689,7 +689,6 @@
     "assignmentModeHelp": "Attribuez les articles à vous-même ou à un membre du foyer, puis cochez-les une fois dans le panier.",
     "assignmentSelectionHelp": "Sélectionnez les articles libres à attribuer à une même personne. Ils restent hors du panier.",
     "assignmentSelectionItem": "Sélection pour attribution",
-    "addedNamed": "{{name}} ajouté",
     "inRecipes_one": "dans {{count}} recette",
     "inRecipes_other": "dans {{count}} recettes",
     "usual": "Habituels",

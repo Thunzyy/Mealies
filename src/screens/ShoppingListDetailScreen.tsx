@@ -362,7 +362,7 @@ export default function ShoppingListDetailScreen({ navigation, route }: Props) {
   const addInFlight = useRef(false);
   const [removingRecipeId, setRemovingRecipeId] = useState<string | null>(null);
 
-  // One article from the add sheet; the sheet stays open for the next. True once Mealie has it.
+  // The sheet closes only after a successful write to the current list.
   const addArticle = async (name: string, quantity?: number): Promise<boolean> => {
     const note = name.trim();
     const isCurrent = () => mounted.current && addItemIntent.current === modeScope

@@ -28,7 +28,7 @@ test('shopping, portions, quantity and assignment are sheets with a header actio
   const shopping = read('src/components/ShoppingAddSheet.tsx');
   assert.match(shopping, /<AppSheet visible expand title=\{t\('shopping\.addItemTitle'\)\} onClose=\{onClose\}/);
   assert.match(shopping, /confirm=\{\{ label: t\('shopping\.addButton'\)/);
-  assert.match(shopping, /onPress: addTyped/);
+  assert.match(shopping, /onPress: addArticle/);
   const portions = read('src/components/PortionDialog.tsx');
   assert.match(portions, /<AppSheet visible=\{visible\} title=\{t\('portions\.edit'\)\} onClose=\{onClose\}\s+confirm=\{\{ label: t\('portions\.apply'\), disabled: !valid,/);
   assert.doesNotMatch(portions, /FormDialog|common\.cancel/);

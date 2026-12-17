@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { ShoppingAttributionError, buildShoppingAssignmentMutation, canReadShoppingChoice, isShoppingItemAssignable, readShoppingCollaboration, type ShoppingCheckedOptions } from '../src/lib/shoppingCollaboration';
 import { emptyShoppingSelection, shoppingSelectionReducer } from '../src/lib/shoppingSelection';
 import type { ShoppingListItem } from '../src/types';
+import { splitLeadingQuantity } from '../src/lib/shoppingPresentation';
 import { shoppingProductUsageKey } from '../src/lib/shoppingProductUsage';
 
 interface CallbackContext { t: (key: string) => string; Alert: { alert: () => void } }
@@ -173,7 +174,7 @@ test('opening and cancelling the add sheet never writes', async () => {
   assert.equal(h.writes.length, 0);
 });
 
-test('an article is trimmed, keeps its optional quantity, locks duplicate taps and leaves the sheet open', async () => {
+test('an article is trimmed, keeps its optional quantity, locks duplicate taps and reports success to the sheet', async () => {
   const h = itemDialog(); h.handlers.openAddItem();
   const pending = h.handlers.addArticle('  Synthetic item  ', 2.5);
   assert.equal(await h.handlers.addArticle('Synthetic item'), false);
@@ -182,8 +183,48 @@ test('an article is trimmed, keeps its optional quantity, locks duplicate taps a
   assert.deepEqual(h.writes, [{ note: 'Synthetic item', quantity: 2.5 }]);
   h.resolve();
   assert.equal(await pending, true);
-  assert.equal(h.context.dialogScope, h.context.modeScope, 'The sheet stays open for the next article');
   assert.equal(h.context.adding, false);
+});
+
+test('selection preserves the query, waits for Add and closes only after a confirmed write', async () => {
+  const h = itemDialog();
+  h.handlers.openAddItem();
+  type Row = { key: string; name: string };
+  let selection: Row | null = null;
+  let field = '2 ap';
+  let limit = 60;
+  const context = {
+    Keyboard: h.context.Keyboard, t: h.context.t, Alert: h.context.Alert, busy: false, pendingRef: { current: false }, setPending: () => {},
+    get selected() { return selection; }, get typed() { return splitLeadingQuantity(field); },
+    setSelected: (row: Row | null) => { selection = row; },
+    setField: (text: string) => { field = text; }, setLimit: (value: number) => { limit = value; },
+    onAdd: h.handlers.addArticle, onClose: h.handlers.closeAddItem,
+  };
+  const render = () => callbacks('src/components/ShoppingAddSheet.tsx', ['PAGE', 'name', 'pickItem', 'changeField', 'addArticle'], { ...context });
+  const apple = { key: 'apple', name: 'Apple' };
+  const sheet = render();
+  sheet.pickItem({ key: 'apricot', name: 'Apricot' });
+  sheet.pickItem(apple);
+  assert.equal(selection, apple);
+  assert.equal(field, '2 ap');
+  assert.equal(limit, 60);
+  assert.equal(h.writes.length, 0);
+  sheet.changeField('2 app');
+  assert.equal(selection, null);
+  sheet.pickItem(apple);
+  const chosen = render();
+  const first = chosen.addArticle();
+  await chosen.addArticle();
+  assert.deepEqual(h.writes, [{ note: 'Apple', quantity: 2 }]);
+  assert.equal(h.context.dialogScope, h.context.modeScope);
+  h.reject(new Error('Offline'));
+  await first;
+  assert.equal(selection, apple);
+  assert.equal(h.context.dialogScope, h.context.modeScope);
+  const retry = chosen.addArticle();
+  h.resolve();
+  await retry;
+  assert.equal(h.context.dialogScope, null);
 });
 
 test('a network failure reports it and is not shown as added; an attribution failure is', async () => {

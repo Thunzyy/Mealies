@@ -672,7 +672,6 @@
     "assignmentModeHelp": "Assign items to yourself or a household member, then check them once they are in the cart.",
     "assignmentSelectionHelp": "Select unassigned items to assign to one person. They stay out of the cart.",
     "assignmentSelectionItem": "Selection for assignment",
-    "addedNamed": "{{name}} added",
     "inRecipes_one": "in {{count}} recipe",
     "inRecipes_other": "in {{count}} recipes",
     "usual": "Usual",

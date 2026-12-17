@@ -407,7 +407,6 @@
     "mealPlanWeeksAddedMsg_one": "Se añadieron los ingredientes de {{count}} receta de tu plan de comidas.",
     "mealPlanWeeksAddedMsg_other": "Se añadieron los ingredientes de {{count}} recetas de tu plan de comidas.",
     "mealPlanWeeksEmptyMsg": "No había recetas planificadas para la(s) semana(s) seleccionada(s).",
-    "addedNamed": "{{name}} añadido",
     "inRecipes_one": "en {{count}} receta",
     "inRecipes_other": "en {{count}} recetas",
     "usual": "Habituales",
