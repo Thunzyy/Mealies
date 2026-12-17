@@ -309,6 +309,8 @@
       "open": "Ouvrir la recette",
       "cook": "Cuisiner {{name}}",
       "addRecipe": "Ajouter une recette",
+      "reroll": "Tirer une autre recette pour {{meal}}",
+      "noAlternative": "Aucune autre recette disponible pour {{meal}}.",
       "random": "Ajouter une recette au hasard pour {{meal}}",
       "library": "Vos recettes"
     },

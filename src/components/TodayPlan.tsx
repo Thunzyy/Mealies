@@ -88,7 +88,8 @@ function SlotChip({ type }: { type: string }) {
 
 type MealTarget = { name: string; entry: MealPlanEntry };
 
-function PlannedCard({ slot, calories, onOpen, onCook, onShowPlanning, onMenu }: {
+function PlannedCard({ slot, calories, onOpen, onCook, onShowPlanning, onMenu, drawing, onDraw }: {
+  drawing: boolean; onDraw: (meal: string, entry: MealPlanEntry) => void;
   slot: TodaySlot; calories: string | null; onMenu: (target: MealTarget) => void;
 } & Props) {
   const { t, i18n } = useTranslation();
@@ -114,25 +115,32 @@ function PlannedCard({ slot, calories, onOpen, onCook, onShowPlanning, onMenu }:
   const meal = t(`mealPlan.mealTypes.${slot.type}`);
   const cook = () => { if (recipe) onCook(recipe.slug, recipe.name); };
   const open = () => { if (recipe) onOpen(recipe.slug, recipe.name); else onShowPlanning(); };
-  return <PressCard style={[styles.card, styles.planned]} onPress={open} onLongPress={recipe || first.id >= 0 ? () => { if (recipe) mediumImpact(); onMenu({ name: title, entry: first }); } : undefined}
-    accessibilityLabel={[meal, title, subtitle, overflow > 0 ? `+${overflow}` : ''].filter(Boolean).join(', ')}
-    accessibilityHint={recipe ? t('mealPlan.openRecipe', { name: recipe.name }) : undefined}
-    accessibilityActions={recipe ? [{ name: 'cook', label: t('recipes.today.cook', { name: recipe.name }) }] : undefined}
-    onAccessibilityAction={name => { if (name === 'cook') cook(); }}>
-    {image && !failed ? <Image source={image} resizeMode="cover" style={styles.photo} onError={() => setFailed(true)} />
-      : <View style={[styles.photo, styles.photoTile]}><AppIcon name={recipe ? 'utensils' : 'note'} size={30} color={colors.textSecondary} /></View>}
-    <SlotChip type={slot.type} />
-    {overflow > 0 ? <PhotoChip end><Text style={[styles.chipText, styles.chipCount]}>+{overflow}</Text></PhotoChip> : null}
-    <View style={styles.copy}>
-      <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      {recipe ? facts.length > 0 && <View style={styles.facts}>
-        {facts.map(fact => <View key={fact.icon} style={styles.fact}>
-          <AppIcon name={fact.icon} size={14} color={colors.textSecondary} />
-          <Text style={styles.subtitle} numberOfLines={1}>{fact.value}</Text>
-        </View>)}
-      </View> : subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
-    </View>
-  </PressCard>;
+  const canReroll = (recipe || first.recipeId) && MEAL_DESTINATIONS.some(type => type === slot.type);
+  return <View>
+    <PressCard disabled={drawing} style={[styles.card, styles.planned]} onPress={open} onLongPress={recipe || first.id >= 0 ? () => { if (recipe) mediumImpact(); onMenu({ name: title, entry: first }); } : undefined}
+      accessibilityLabel={[meal, title, subtitle, overflow > 0 ? `+${overflow}` : ''].filter(Boolean).join(', ')}
+      accessibilityHint={recipe ? t('mealPlan.openRecipe', { name: recipe.name }) : undefined}
+      accessibilityActions={recipe ? [{ name: 'cook', label: t('recipes.today.cook', { name: recipe.name }) }] : undefined}
+      onAccessibilityAction={name => { if (name === 'cook') cook(); }}>
+      {image && !failed ? <Image source={image} resizeMode="cover" style={styles.photo} onError={() => setFailed(true)} />
+        : <View style={[styles.photo, styles.photoTile]}><AppIcon name={recipe ? 'utensils' : 'note'} size={30} color={colors.textSecondary} /></View>}
+      <SlotChip type={slot.type} />
+      {overflow > 0 ? <PhotoChip end><Text style={[styles.chipText, styles.chipCount]}>+{overflow}</Text></PhotoChip> : null}
+      <View style={styles.copy}>
+        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        {recipe ? facts.length > 0 && <View style={styles.facts}>
+          {facts.map(fact => <View key={fact.icon} style={styles.fact}>
+            <AppIcon name={fact.icon} size={14} color={colors.textSecondary} />
+            <Text style={styles.subtitle} numberOfLines={1}>{fact.value}</Text>
+          </View>)}
+        </View> : subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
+    </PressCard>
+    {canReroll && <View style={styles.dice}>
+      <IconButton icon="dice" busy={drawing || first.id < 0} label={t('recipes.today.reroll', { meal })}
+        onPress={() => onDraw(slot.type, first)} />
+    </View>}
+  </View>;
 }
 
 /** An empty slot: the card chooses a recipe for it, only the dice adds a random recipe in one tap. */
@@ -250,7 +258,9 @@ export default function TodayPlan(props: Props) {
       setEntries(previous => [...previous ?? [], { id, groupId: '', householdId: '', userId: '', ...data, ...preview }]);
     }
     try {
-      const entry = await api.createMealPlan(data, scope);
+      const saved = await api.createMealPlan(data, scope);
+      const entry = !saved.recipe && preview?.recipe && saved.recipeId === preview.recipe.id
+        ? { ...saved, recipe: preview.recipe } : saved;
       setEntries(previous => entry.date === formatCivilDate(new Date()) ? [...withoutPending(previous), entry] : withoutPending(previous));
     } catch (cause) {
       setEntries(withoutPending);
@@ -283,7 +293,7 @@ export default function TodayPlan(props: Props) {
     const destination = MEAL_DESTINATIONS.find(type => type === meal);
     if (destination) planningAdd.openAdd(day, destination);
   };
-  const draw = async (meal: string) => {
+  const draw = async (meal: string, current?: MealPlanEntry) => {
     const destination = MEAL_DESTINATIONS.find(type => type === meal);
     if (!destination || draws.current.has(meal)) return;
     const active = draws.current;
@@ -291,13 +301,17 @@ export default function TodayPlan(props: Props) {
     setDrawing([...active]);
     const isCurrent = () => active.has(meal) && day === formatCivilDate(new Date());
     try {
-      const recipe = await drawMealRecipe(destination, isCurrent);
+      const previousId = current?.recipeId ?? current?.recipe?.id;
+      if (current && (!previousId || current.id < 0 || current.entryType !== destination || current.date.slice(0, 10) !== day)) return;
+      const recipe = await drawMealRecipe(destination, isCurrent, previousId);
       if (!isCurrent()) return;
       if (!recipe) {
-        AppAlert.alert(t('mealPlan.noRecipesForMeal', { meal: t(`mealPlan.mealTypes.${destination}`) }));
+        const label = t(`mealPlan.mealTypes.${destination}`);
+        AppAlert.alert(current ? t('recipes.today.noAlternative', { meal: label }) : t('mealPlan.noRecipesForMeal', { meal: label }));
         return;
       }
-      await addEntry({ date: day, entryType: destination, recipeId: recipe.id }, { recipe }, { serverUrl, token, isCurrent });
+      if (current) await replaceEntry(current, { recipe }, isCurrent);
+      else await addEntry({ date: day, entryType: destination, recipeId: recipe.id }, { recipe }, { serverUrl, token, isCurrent });
       successHaptic();
     } catch (cause) {
       if (!isCurrent()) return;
@@ -343,7 +357,8 @@ export default function TodayPlan(props: Props) {
         onScrollBeginDrag={() => { dragging.current = true; }} onMomentumScrollEnd={() => { dragging.current = false; }}
         onScrollEndDrag={({ nativeEvent }) => { if (nativeEvent.velocity?.x === 0) dragging.current = false; }}>
         {slots.map(slot => slot.entries.length
-          ? <PlannedCard key={slot.type} slot={slot} calories={caloriesOf(slot.entries[0])} onMenu={setTarget} onOpen={props.onOpen} onCook={props.onCook} onShowPlanning={props.onShowPlanning} />
+          ? <PlannedCard key={slot.type} slot={slot} drawing={drawing.includes(slot.type)} onDraw={draw}
+            calories={caloriesOf(slot.entries[0])} onMenu={setTarget} onOpen={props.onOpen} onCook={props.onCook} onShowPlanning={props.onShowPlanning} />
           : <AddCard key={slot.type} type={slot.type} drawing={drawing.includes(slot.type)} onPlan={plan} onDraw={draw} />)}
       </ScrollView>}
     {target && <AppSheet visible title={target.name} onClose={cancel} busy={removing}>
@@ -379,10 +394,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   addText: { color: colors.textPrimary, fontSize: 15, fontWeight: '500' },
   photo: { width: CARD_WIDTH, height: 164 },
   photoTile: { backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
-  chip: { position: 'absolute', top: 10, height: 28, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10,
+  chip: { position: 'absolute', top: 10, minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface },
-  chipStart: { left: 10, maxWidth: CARD_WIDTH - 20 },
-  chipEnd: { right: 10 },
+  chipStart: { left: 10, maxWidth: CARD_WIDTH - 62 },
+  chipEnd: { top: 126, right: 10 },
   chipText: { color: colors.textPrimary, fontSize: 13, fontWeight: '500' },
   chipCount: { fontWeight: '600' },
   // The title under the photo, the time and kcal pinned to the card's bottom edge.

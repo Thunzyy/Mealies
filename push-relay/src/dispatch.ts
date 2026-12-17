@@ -94,7 +94,7 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
   const stored = JSON.parse(job.target);
   const destination = target.parse(stored);
   const image = z.url({ protocol: /^https$/ }).optional().parse(stored.photoUrl);
-  const { actor, name, list, assignee } = pushPreview.optional().parse(stored.preview) ?? {};
+  const { actor, name, list, assignee, reassigned } = pushPreview.optional().parse(stored.preview) ?? {};
   const portrait = z.object({ url: z.url({ protocol: /^https$/ }), key: z.string().regex(/^[a-f0-9]{64}$/) }).optional().parse(stored.portrait);
   const sender = actor && portrait ? { name: actor, avatar: portrait.url, key: portrait.key } : undefined;
   const attachment = { sender, ...(image ? { richContent: { image } } : {}),
@@ -104,7 +104,16 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
   const subject = name || (destination.screen === 'recipes' ? destination.slug?.replace(/[-_]+/g, ' ') : undefined);
   if (isShoppingTripEvent(kind)) {
     let action = actions[kind][languageIndex[lang]];
-    if (assignee && kind === 'shoppingItemAssigned') {
+    const moved = kind === 'shoppingItemAssigned' && reassigned;
+    if (moved) {
+      action = {
+        en: 'reassigned an item' + (assignee ? ` to ${assignee}` : ''),
+        fr: 'a réattribué un article' + (assignee ? ` à ${assignee}` : ''),
+        de: 'hat ' + (assignee ? `${assignee} ` : '') + 'einen Artikel neu zugewiesen',
+        es: 'reasignó un artículo' + (assignee ? ` a ${assignee}` : ''),
+        pt: 'reatribuiu um artigo' + (assignee ? ` a ${assignee}` : ''),
+      }[lang];
+    } else if (assignee && kind === 'shoppingItemAssigned') {
       action = {
         en: `assigned an item to ${assignee}`, fr: `a attribué un article à ${assignee}`,
         de: `hat ${assignee} einen Artikel zugewiesen`, es: `asignó un artículo a ${assignee}`, pt: `atribuiu um artigo a ${assignee}`,
@@ -115,7 +124,11 @@ function notificationText(job: PushJob, kind: PushEventKind, lang: PushLanguage)
         de: `hat die Zuweisung an ${assignee} aufgehoben`, es: `quitó la asignación a ${assignee}`, pt: `removeu a atribuição a ${assignee}`,
       }[lang];
     }
-    const title = actor ? actor + ' ' + action : eventLabel(kind, lang);
+    const fallback = moved ? {
+      en: 'Item reassigned', fr: 'Article réattribué', de: 'Artikel neu zugewiesen',
+      es: 'Artículo reasignado', pt: 'Artigo reatribuído',
+    }[lang] : eventLabel(kind, lang);
+    const title = actor ? actor + ' ' + action : fallback;
     const body = [subject, !actor && assignee, list].filter(Boolean).join(' · ') || pushCopy(lang).openApp;
     return { ...attachment, title, body };
   }

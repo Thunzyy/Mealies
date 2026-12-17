@@ -147,11 +147,11 @@ const labels = {
     pt: "Artigo removido",
   },
   shoppingItemAssigned: {
-    en: "Item assigned",
-    fr: "Article attribué",
-    de: "Artikel zugewiesen",
-    es: "Artículo asignado",
-    pt: "Artigo atribuído",
+    en: "Item assigned or reassigned",
+    fr: "Article attribué ou réattribué",
+    de: "Artikel zugewiesen oder neu zugewiesen",
+    es: "Artículo asignado o reasignado",
+    pt: "Artigo atribuído ou reatribuído",
   },
   shoppingItemUnassigned: {
     en: "Assignment removed",

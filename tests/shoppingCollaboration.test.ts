@@ -105,7 +105,7 @@ test('trip alerts use only post-write assignees on this list, including items in
     [{ action: 'assigned', assignee: 'Lee' }, [lee.id, sam.id]],
     [{ action: 'collected' }, [lee.id, sam.id]],
     [{ action: 'returned' }, [lee.id, sam.id]],
-    [{ action: 'assigned', assignee: 'Sam' }, [sam.id]],
+    [{ action: 'reassigned', assignee: 'Sam' }, [sam.id]],
     [{ action: 'unassigned', assignee: 'Sam' }, [sam.id]],
   ]);
   shared.transport.update = async payload => response({ ...payload, id: 'merged' });

@@ -93,6 +93,24 @@ test('shopping trip alerts are opt-in, localized, and keep display names out of 
   }
 });
 
+test('a direct move between shoppers sends one reassignment with the assignment preference alone', async () => {
+  const { store, transport, sent } = await setup();
+  const recipient = { ...author, id: uuid(10) };
+  await store.update('d0', recipient, { kind: 'shoppingItemAssigned', enabled: true });
+  const id = uuid(809);
+  const moved: Parameters<typeof store.acceptEvent>[2] = {
+    id, kind: 'shoppingItemAssigned', target: { screen: 'shopping', listId: uuid(51) }, occurredAt: start,
+    tripRecipients: [await sha256(tripRecipientInput(id, recipient.id))],
+    preview: { actor: 'Camille', assignee: 'Sam', reassigned: true, name: 'Lait', list: 'Marché' },
+  };
+  assert.equal(await store.acceptEvent(author, null, moved, start), 1);
+  assert.equal(await store.acceptEvent(author, null, moved, start), 0);
+  await tick(store, transport, start);
+  assert.equal(sent.flat().length, 1);
+  assert.equal(sent[0][0].title, 'Camille a réattribué un article à Sam');
+  assert.equal(sent[0][0].body, 'Lait · Marché');
+});
+
 test('missing trip recipients, disabled preferences and nonmembers never receive a trip alert', async () => {
   const { store, transport, sent } = await setup();
   const recipient = { ...author, id: uuid(10) };

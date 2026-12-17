@@ -50,6 +50,21 @@ test('trip events without assigned shoppers never become household broadcasts', 
   } finally { stop(); }
 });
 
+test('one reassignment uses the assignment preference and the new assignee only', () => {
+  const received: Activity[] = [];
+  const stop = observeMealieWrites((_, events) => received.push(...events));
+  const row = { id: 'one', shoppingListId: listId, checked: false, note: 'Milk', position: 0 };
+  const member = crypto.randomUUID();
+  try {
+    reportShoppingTripChange({ serverUrl: 'https://example.test', token: 'test' }, row,
+      { action: 'reassigned', assignee: 'Sam' }, [member], 'Market');
+    assert.deepEqual(received, [{
+      kind: 'shoppingItemAssigned', target: { screen: 'shopping', listId },
+      preview: { name: 'Milk', list: 'Market', assignee: 'Sam', reassigned: true }, tripMemberIds: [member],
+    }]);
+  } finally { stop(); }
+});
+
 test('only the added recipes are shown for a grocery batch', () => {
   const result = { name: 'Weekend', recipeReferences: ['Pie', 'Soup'].map(recipeId => ({ recipeId, recipe: { name: recipeId } })) };
   const [event] = activitiesForWrite(shopping + 'lists/' + listId + '/recipe', 'POST', result,

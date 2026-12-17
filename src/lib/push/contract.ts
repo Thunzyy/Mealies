@@ -105,6 +105,7 @@ export function previewLabel(value: string | null | undefined): string | undefin
 
 const label = z.string().max(128).refine(value => previewLabel(value) === value);
 export const pushPreview = z.strictObject({
+  reassigned: z.literal(true).optional(),
   actor: label.optional(), assignee: label.optional(), name: label.optional(), list: label.optional(),
 });
 export type PushPreview = z.infer<typeof pushPreview>;

@@ -66,7 +66,7 @@ test('an empty Today card says Add recipe with a plus and offers a random draw; 
   assert.match(sheet, /onPress=\{drawRandom\}/, 'the manual picker keeps its own draw and preview');
   for (const locale of ['en', 'fr', 'de', 'es', 'pt']) {
     const today = JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8')).recipes.today;
-    for (const key of ['title', 'cook', 'addRecipe', 'random', 'library']) assert.ok(today[key], `${locale}: recipes.today.${key}`);
+    for (const key of ['title', 'cook', 'addRecipe', 'random', 'reroll', 'noAlternative', 'library']) assert.ok(today[key], `${locale}: recipes.today.${key}`);
     assert.equal(today.plan, undefined, `${locale}: the former Plan label is gone`);
   }
   assert.match(readFileSync('src/screens/RecipesScreen.tsx', 'utf8'), /accessibilityRole="header">\{t\('recipes\.today\.library'\)\}/,
@@ -146,6 +146,36 @@ test('Today dice adds once without a picker, ignores stale draws and releases th
   await draw('snack');
   assert.deepEqual([writes.length, alerts, buzzes], [2, 2, 1]);
 });
+test('reroll excludes the current recipe and replaces only the existing entry once', async () => {
+  const page = readFileSync('src/components/TodayPlan.tsx', 'utf8');
+  const source = page.slice(page.indexOf('  const draw = async'), page.indexOf('  const nutrition ='));
+  const meal = { ...entry(12, 'dinner'), recipeId: 'original' };
+  const writes: unknown[] = [];
+  let available = true;
+  const alerts: string[] = [];
+  const draw: (type: string, entry: MealPlanEntry) => Promise<void> = vm.runInNewContext(ts.transpileModule(source + '\ndraw;', {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText, {
+    day: meal.date, MEAL_DESTINATIONS: ['dinner'], draws: { current: new Set() }, setDrawing() {},
+    formatCivilDate: () => meal.date, successHaptic() {}, t: (key: string) => key,
+    drawMealRecipe: async (_type: string, _current: unknown, exclude: string) => {
+      assert.equal(exclude, 'original');
+      return available ? { id: 'alternative' } : null;
+    },
+    replaceEntry: async (target: MealPlanEntry, change: { recipe: { id: string } }) => {
+      writes.push([target.id, change.recipe.id]);
+    },
+    addEntry: () => assert.fail('Must not create a second entry'), read: () => assert.fail('Unexpected error'),
+    AppAlert: { alert: (message: string) => alerts.push(message) },
+  });
+  await Promise.all([draw('dinner', meal), draw('dinner', meal)]);
+  assert.deepEqual(writes, [[12, 'alternative']]);
+  available = false;
+  await draw('dinner', meal);
+  assert.deepEqual(alerts, ['recipes.today.noAlternative']);
+  assert.equal(writes.length, 1);
+});
+
 test('Remove from plan writes immediately, blocks a second tap and only reports errors', async () => {
   const page = readFileSync('src/components/TodayPlan.tsx', 'utf8');
   const source = page.slice(page.indexOf('  const removeFromPlan ='), page.indexOf('  const opensAt ='));

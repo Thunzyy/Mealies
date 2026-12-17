@@ -309,6 +309,8 @@
       "open": "Open recipe",
       "cook": "Cook {{name}}",
       "addRecipe": "Add recipe",
+      "reroll": "Draw another recipe for {{meal}}",
+      "noAlternative": "No other recipe is available for {{meal}}.",
       "random": "Add a random recipe for {{meal}}",
       "library": "Your library"
     },

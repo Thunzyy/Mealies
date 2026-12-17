@@ -61,7 +61,7 @@ function checkedActivity(kind: PushEventKind, destination: PushTarget, name?: st
 }
 
 const tripKinds = {
-  assigned: 'shoppingItemAssigned', unassigned: 'shoppingItemUnassigned',
+  assigned: 'shoppingItemAssigned', reassigned: 'shoppingItemAssigned', unassigned: 'shoppingItemUnassigned',
   collected: 'shoppingItemCollected', returned: 'shoppingItemReturned',
 } satisfies Record<ShoppingTripChange['action'], PushEventKind>;
 
@@ -72,7 +72,10 @@ export function reportShoppingTripChange(identity: WriteIdentity, item: Shopping
   if (!observer || !memberIds.length) return;
   const [activity] = checkedActivity(tripKinds[change.action], { screen: 'shopping', listId: item.shoppingListId }, itemName(item), list);
   if (!activity) return;
-  if ('assignee' in change) activity.preview = { ...activity.preview, assignee: previewLabel(change.assignee) };
+  if ('assignee' in change) {
+    activity.preview = { ...activity.preview, assignee: previewLabel(change.assignee) };
+    if (change.action === 'reassigned') activity.preview.reassigned = true;
+  }
   observer(identity, [{ ...activity, tripMemberIds: memberIds }], undefined);
 }
 

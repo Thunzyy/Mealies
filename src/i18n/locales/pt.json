@@ -185,6 +185,8 @@
       "open": "Abrir receita",
       "cook": "Cozinhar {{name}}",
       "addRecipe": "Adicionar receita",
+      "reroll": "Sortear outra receita para {{meal}}",
+      "noAlternative": "Não há outra receita disponível para {{meal}}.",
       "random": "Adicionar uma receita aleatória para {{meal}}",
       "library": "As suas receitas"
     }

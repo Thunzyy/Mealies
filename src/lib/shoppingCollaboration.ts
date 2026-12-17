@@ -20,7 +20,7 @@ export interface ShoppingCollaboration {
 }
 
 export type ShoppingTripChange =
-  | { action: 'assigned' | 'unassigned'; assignee: string }
+  | { action: 'assigned' | 'reassigned' | 'unassigned'; assignee: string }
   | { action: 'collected' | 'returned' };
 
 export interface ShoppingCollaborationTransport {
@@ -272,7 +272,7 @@ export async function updateShoppingQuantity(
 
 function assignmentChange(previous: ShoppingActor | null, next: ShoppingActor | null): ShoppingTripChange | undefined {
   if (previous?.id === next?.id) return;
-  if (next) return { action: 'assigned', assignee: next.name };
+  if (next) return { action: previous ? 'reassigned' : 'assigned', assignee: next.name };
   if (previous) return { action: 'unassigned', assignee: previous.name };
 }
 
