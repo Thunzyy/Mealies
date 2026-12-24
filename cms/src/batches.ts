@@ -53,14 +53,16 @@ export async function claimAnalysisJob(db:D1Database,claimant:Claimant,leaseMs:n
 
 /** Same claim, catalogue left serialized. A caller that has just read the settings passes them in. */
 export async function claimAnalysisItem(db:D1Database,claimant:Claimant,leaseMs:number,current?:{settings:Settings}):Promise<ClaimedAnalysisItem|null> {
+  // The partial index contains at most one running batch. Idle relays need no item or settings reads.
+  const batch=await db.prepare("SELECT id,runner,provider,model FROM contribution_batches WHERE status='running'").first<{id:string;runner:Runner;provider:string;model:string}>();
+  if(!batch)return null;
   await reconcile(db);
   const {settings}=current??await getSettings(db);
   if(!settings.automaticGeneration)return null;
   await queueWaitingImage(db);
   await db.prepare("UPDATE contribution_batch_items SET status='skipped',reason='Contribution déjà traitée ou rejetée.' WHERE status='pending' AND EXISTS(SELECT 1 FROM contributions c WHERE c.id=contribution_id AND c.status<>'pending')").run();
   // The batch keeps the place, engine and model chosen when it was created or retried.
-  const batch=await db.prepare("SELECT id,runner,provider,model FROM contribution_batches WHERE status='running'").first<{id:string;runner:Runner;provider:string;model:string}>();
-  if(!batch||batch.runner!==claimant.role)return null;
+  if(batch.runner!==claimant.role)return null;
   const provider=batchEngine(batch);
   // An old relay (protocol 1) picks its engine from the model name alone: it gets an item only when that
   // guess matches the batch's engine, so it never hands an API or Claude model to Codex. It predates Grok, so never a Grok item.
