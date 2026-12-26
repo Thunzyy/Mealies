@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
-import { uuid } from 'expo-modules-core';
+import { uuid } from 'expo';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 export type ToolPhotoChange = { uri: string; extension: string } | null;

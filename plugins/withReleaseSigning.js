@@ -1,4 +1,4 @@
-const { withAppBuildGradle } = require('@expo/config-plugins');
+const { withAppBuildGradle } = require('expo/config-plugins');
 
 // Points release builds at the Play Store upload keystore instead of the
 // debug keystore (the RN/Expo template default, which is NOT suitable for
