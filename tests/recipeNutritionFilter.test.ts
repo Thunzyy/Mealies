@@ -92,3 +92,27 @@ test('nutrition limits are offered in the filter page, shown as removable chips 
     for (const key of ['calories', 'protein', 'carbs', 'fat']) assert.ok(section[key]?.includes('{{value}}'), `${lang}.${key}`);
   }
 });
+
+test('cards and overlapping filters share one read per version and one concurrency limit', async () => {
+  const recipes = ['a', 'b', 'c', 'd'].map(slug => ({ id: slug, slug, updatedAt: '1' }));
+  const reads: string[] = [];
+  let active = 0;
+  let peak = 0;
+  const index = createNutritionIndex(async slug => {
+    reads.push(slug);
+    peak = Math.max(peak, ++active);
+    await Promise.resolve();
+    active--;
+    return { id: slug, nutrition: { calories: '200' } };
+  }, 2);
+  const reverse = [...recipes].reverse();
+  const [, first, second] = await Promise.all([
+    index.read(recipes[0]),
+    index.filter(recipes, { maxCalories: 500 }),
+    index.filter(reverse, { maxCalories: 300 }),
+  ]);
+  assert.deepEqual(first, recipes);
+  assert.deepEqual(second, reverse);
+  assert.equal(peak, 2);
+  assert.deepEqual(reads.sort(), ['a', 'b', 'c', 'd']);
+});
