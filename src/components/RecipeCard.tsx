@@ -137,10 +137,10 @@ export default function RecipeCard({ recipe, onPress, onLongPress, loadCalories,
           <PlanningEntryNutrition values={nutrients.filter(item => item !== energy)} />
         </View>
       ) : (
-      <View style={isExpanded ? styles.expandedInfo : photoLayout ? styles.gridInfo : isCompact ? styles.compactInfo : styles.info}>
-        <Text style={[styles.name, isCompact && styles.compactName, isGrid && styles.gridName, isExpanded && styles.expandedName]}>{recipe.name}</Text>
+      <View style={photoLayout ? styles.gridInfo : isCompact ? styles.compactInfo : styles.info}>
+        <Text style={[styles.name, isCompact && styles.compactName, isGrid && styles.gridName]}>{recipe.name}</Text>
         {!isGrid && !isCompact && recipe.description ? (
-          <Text style={styles.description} numberOfLines={isExpanded ? 2 : 1}>{recipe.description}</Text>
+          <Text style={styles.description} numberOfLines={1}>{recipe.description}</Text>
         ) : null}
         <View style={photoLayout || isCompact ? styles.gridMeta : styles.meta}>
           <View style={[styles.metaCopy, photoLayout && styles.photoMetaCopy, isCompact && styles.compactMetaCopy]}>
