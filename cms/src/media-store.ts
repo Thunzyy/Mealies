@@ -19,6 +19,15 @@ export async function storeCleanPng(env: { DB: D1Database; IMAGES: R2Bucket }, c
 
 /** Unused images stay this long, so an upload still waiting for its entry to be saved is never lost. */
 export const MEDIA_GRACE_MS = 7 * 86_400_000;
+// Build the set difference once per sweep. EXCEPT also handles drafts with a null image.
+const candidates = `SELECT hash FROM media WHERE created_at<=?
+  EXCEPT SELECT json_extract(document,'$.image.hash') FROM entries
+  EXCEPT SELECT json_extract(item.value,'$.image.hash') FROM snapshots, json_each(snapshots.document,'$.entries') AS item
+  EXCEPT SELECT object_key FROM contribution_photos
+  EXCEPT SELECT hash FROM contribution_photos
+  LIMIT ?`;
+
+// Recheck each candidate against live references in the DELETE itself.
 const unused = `created_at<=?
   AND NOT EXISTS(SELECT 1 FROM entries WHERE json_extract(entries.document,'$.image.hash')=media.hash)
   AND NOT EXISTS(SELECT 1 FROM snapshots, json_each(snapshots.document,'$.entries') AS item WHERE json_extract(item.value,'$.image.hash')=media.hash)
@@ -31,7 +40,7 @@ const unused = `created_at<=?
  */
 export async function pruneUnusedMedia(env: { DB: D1Database; IMAGES: R2Bucket }, now = Date.now(), limit = 50): Promise<string[]> {
   const cutoff = new Date(now - MEDIA_GRACE_MS).toISOString();
-  const rows = await env.DB.prepare(`SELECT hash FROM media WHERE ${unused} LIMIT ?`).bind(cutoff, limit).all<{ hash: string }>();
+  const rows = await env.DB.prepare(candidates).bind(cutoff, limit).all<{ hash: string }>();
   if (!rows.results.length) return [];
   const results = await env.DB.batch(rows.results.map(row => env.DB.prepare(`DELETE FROM media WHERE hash=? AND ${unused}`).bind(row.hash, cutoff)));
   const removed = rows.results.filter((_, index) => results[index].meta.changes).map(row => row.hash);

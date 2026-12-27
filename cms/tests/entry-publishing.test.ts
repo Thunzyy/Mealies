@@ -200,17 +200,18 @@ test('an edit made while an image is being regenerated keeps the request', async
 test('images nothing uses any more are removed after the grace period, used ones are kept', async () => {
   const s = await setup();
   try {
-    const published = await s.upload(), current = await s.upload(), orphan = await s.upload(), recent = await s.upload(), photo = await s.upload();
+    const published = await s.upload(), current = await s.upload(), orphan = await s.upload(), recent = await s.upload(), photo = await s.upload(), original = await s.upload();
+    assert.equal((await s.save(s.entry('thym', 'Thym', null, 'draft'), 0)).status, 200);
     assert.equal((await s.save(s.entry('sel', 'Sel', published), 0)).status, 200);
     // The entry now shows another image; the first one stays in the kept snapshot.
     assert.equal((await s.save(s.entry('sel', 'Sel', current), 1)).status, 200);
     await s.db.prepare("INSERT INTO contributions(kind,name,normalized_name,language,created_at) VALUES('food','Poivre','poivre','fr','2026-01-01T00:00:00.000Z')").run();
-    await s.db.prepare("INSERT INTO contribution_photos(contribution_id,hash,object_key,size,width,height,status,created_at) SELECT id,'x',?,1,32,32,'pending','2026-01-01T00:00:00.000Z' FROM contributions WHERE normalized_name='poivre'").bind(photo).run();
+    await s.db.prepare("INSERT INTO contribution_photos(contribution_id,hash,object_key,size,width,height,status,created_at) SELECT id,?,?,1,32,32,'pending','2026-01-01T00:00:00.000Z' FROM contributions WHERE normalized_name='poivre'").bind(original, photo).run();
     const now = Date.now();
     await s.db.prepare('UPDATE media SET created_at=? WHERE hash<>?').bind(new Date(now - MEDIA_GRACE_MS - 1000).toISOString(), recent).run();
     assert.deepEqual(await pruneUnusedMedia({ DB: s.db, IMAGES: s.images }, now), [orphan]);
     const kept = (await s.db.prepare('SELECT hash FROM media').all<{ hash: string }>()).results.map(row => row.hash).sort();
-    assert.deepEqual(kept, [published, current, recent, photo].sort());
+    assert.deepEqual(kept, [published, current, recent, photo, original].sort());
     assert.equal(await s.images.head(`${orphan}.png`), null);
     assert.ok(await s.images.head(`${current}.png`));
     assert.deepEqual(await pruneUnusedMedia({ DB: s.db, IMAGES: s.images }, now), [], 'nothing left to remove');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { applyMigrations } from './migrations';
 import { Miniflare,convertV4MiniflareOptions } from 'miniflare';
 import { publish, type StateRow } from '../src/publication';
-import { batchRoutes } from '../src/batches';
+import { batchRoutes, claimAnalysisItem } from '../src/batches';
 import { defaultSettings,generationRoutes } from '../src/generation';
 import { entrySchema, normalizeCatalogueName } from '../../shared/catalogue-contract/contract';
 
@@ -21,6 +21,31 @@ async function setup() {
 }
 const create={action:'create',entryId:null,kind:'food',confidence:0.98,reason:'Ingrédient absent du catalogue.',names:{fr:'Farine',en:'Flour',de:'Mehl'}};
 const link=(entryId:string)=>({...create,action:'link',entryId,reason:'Même ingrédient dans une autre langue.',names:{fr:'',en:'',de:''}});
+
+test('idle polling only looks up the running batch, even with completed history', async () => {
+  const t = await setup();
+  try {
+    await t.add('Sel');
+    await t.call('', 'POST');
+    await t.db.prepare("UPDATE contribution_batch_items SET status='review'").run();
+    assert.equal(await t.claim(), null);
+    assert.equal(await t.db.prepare('SELECT status FROM contribution_batches').first('status'), 'completed');
+    const queries: string[] = [];
+    const traced = new Proxy(t.db, {
+      get(db, key) {
+        if (key !== 'prepare') return Reflect.get(db, key);
+        return (sql: string) => { queries.push(sql); return db.prepare(sql); };
+      },
+    });
+    assert.equal(await claimAnalysisItem(traced, { role: 'pc', protocol: 2 }, 120000), null);
+    assert.equal(queries.length, 1, queries.join('\n'));
+    const plan = await t.db.prepare('EXPLAIN QUERY PLAN ' + queries[0]).all<{detail: string}>();
+    assert.match(plan.results[0].detail, /SEARCH contribution_batches USING .*one_contribution_batch/);
+    await t.add('Poivre');
+    assert.equal((await t.call('', 'POST')).status, 201);
+    assert.ok(await t.claim(), 'next poll picks up a new batch immediately');
+  } finally { await t.runtime.dispose(); }
+});
 
 test('utensil requests cannot link to food or create a different kind, even for exact homonyms',async()=>{
   const t=await setup();try {
