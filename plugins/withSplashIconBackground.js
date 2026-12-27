@@ -1,4 +1,4 @@
-const { withAndroidStyles } = require('@expo/config-plugins');
+const { withAndroidStyles } = require('expo/config-plugins');
 
 // Fixed 2026-07-22: a brief white flash/corners appears during app launch
 // instead of the app's dark background. Two rounds of fixes targeting the

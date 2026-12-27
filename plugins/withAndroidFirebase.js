@@ -1,4 +1,4 @@
-const { withDangerousMod } = require('@expo/config-plugins');
+const { withDangerousMod } = require('expo/config-plugins');
 const { readFile } = require('node:fs/promises');
 const { resolve } = require('node:path');
 
