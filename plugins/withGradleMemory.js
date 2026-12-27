@@ -1,4 +1,4 @@
-const { withGradleProperties } = require('@expo/config-plugins');
+const { withGradleProperties } = require('expo/config-plugins');
 
 // Post-SDK-57-upgrade Gradle builds (newer AGP/D8/Kotlin toolchain) OOM'd
 // during dexing with the template default (-Xmx2048m, 512m Metaspace) —

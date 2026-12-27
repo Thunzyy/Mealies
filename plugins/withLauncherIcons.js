@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { AndroidConfig, IOSConfig, withAndroidManifest, withDangerousMod, withXcodeProject } = require('@expo/config-plugins');
+const { AndroidConfig, IOSConfig, withAndroidManifest, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 const { generateImageAsync } = require('@expo/image-utils');
 
 const variants = ['white', 'black'];

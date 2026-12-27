@@ -43,7 +43,7 @@ function fixture() {
     const dependencies = new Map<string, unknown>(Object.entries({
       '@react-native-async-storage/async-storage': { default: storage },
       'expo-file-system/legacy': disk,
-      'expo-modules-core': { uuid: { v4: randomUUID, v5: (input: string) => createHash('sha256').update(input).digest('hex'), namespace: { url: 'test' } } },
+      'expo': { uuid: { v4: randomUUID, v5: (input: string) => createHash('sha256').update(input).digest('hex'), namespace: { url: 'test' } } },
       react: {
         useMemo: (read: () => string | undefined) => read(),
         useEffect: (effect: () => void) => effect(),
