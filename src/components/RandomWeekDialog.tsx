@@ -430,7 +430,7 @@ export default function RandomWeekDialog({ weekStart, entries, onClose, onSaved 
         disabled={loading || saving || submitted} onPress={() => chooseScope('custom')} />
     </View>}
     {!drawn && <ActionButton label={t('mealPlan.fillSnacks')} icon="cookie"
-      disabled={blocked || rangePending || !snackDates.length} onPress={fillSnacks} />}
+      disabled={blocked || !snackDates.length} onPress={fillSnacks} />}
     <View style={styles.toolbar}>
       {!rangePending && <Text accessibilityLiveRegion="polite" style={styles.count}>{t('mealPlan.weekScopeCount', { count: drawn ? currentProposals.length : selectedCount })}</Text>}
       {drawn && <View style={styles.toolbarActions}>
