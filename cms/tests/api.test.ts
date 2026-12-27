@@ -48,6 +48,9 @@ test('D1/R2 flow: auth, upload, concurrency, publication, translations, rollback
   assert.equal(first.entries.find(item => item.id === entry.id)?.translations.de.label, `Mehl ${stamp}`);
   assert.equal((await call(`/media/${hash}.png`, 'GET', undefined, '')).status, 200);
   assert.equal((await fetch(origin + '/api/catalogue', { headers: { 'If-None-Match': publicResult.headers.get('ETag')! } })).status, 304);
+  const weakTag = 'W/' + publicResult.headers.get('ETag')!.replace(/^W\//, '');
+  assert.equal((await fetch(origin + '/api/catalogue', { headers: { 'If-None-Match': weakTag } })).status, 304);
+  assert.equal((await fetch(origin + '/api/catalogue', { headers: { 'If-None-Match': 'W/"catalogue-stale"' } })).status, 200);
   const importTagged = { 'X-Mealie-Import': '1' };
   const importable = await fetch(origin + '/api/catalogue?importable=1', { headers: importTagged });
   assert.equal(importable.status, 200); assert.equal(importable.headers.get('cache-control'), 'no-store'); assert.equal(importable.headers.get('etag'), null);

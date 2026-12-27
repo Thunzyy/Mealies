@@ -4,6 +4,27 @@ import {login} from './auth-helper';
 import {processAnalysis} from '../scripts/codex-analysis.mjs';
 import {processJob} from '../scripts/codex-relay.mjs';
 
+test('batch polling sleeps in a hidden tab and refreshes once on return', async ({page}) => {
+  await login(page);
+  await page.clock.install();
+  const endpoint = '/api/admin/contribution-batches?';
+  let requests = 0;
+  page.on('request', request => { if (request.url().includes(endpoint)) requests++; });
+  const first = page.waitForResponse(response => response.url().includes(endpoint));
+  await page.getByRole('button',{name:'Contributions',exact:true}).click();
+  await (await first).finished();
+  const visibility = (state: DocumentVisibilityState) => page.evaluate(value => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  await visibility('hidden');
+  const baseline = requests;
+  await page.clock.runFor(95000);
+  expect(requests).toBe(baseline);
+  await visibility('visible');
+  await expect.poll(() => requests).toBe(baseline + 1);
+});
+
 test('bulk button persists its queue, model selection, AI decisions and images across refresh',async({page})=>{
   test.setTimeout(90000);
   const secrets=Object.fromEntries(readFileSync('.dev.vars','utf8').trim().split(/\r?\n/).map(line=>line.split('=')));

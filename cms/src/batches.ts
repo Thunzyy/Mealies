@@ -53,14 +53,16 @@ export async function claimAnalysisJob(db:D1Database,claimant:Claimant,leaseMs:n
 
 /** Same claim, catalogue left serialized. A caller that has just read the settings passes them in. */
 export async function claimAnalysisItem(db:D1Database,claimant:Claimant,leaseMs:number,current?:{settings:Settings}):Promise<ClaimedAnalysisItem|null> {
+  // The partial index contains at most one running batch. Idle relays need no item or settings reads.
+  const batch=await db.prepare("SELECT id,runner,provider,model FROM contribution_batches WHERE status='running'").first<{id:string;runner:Runner;provider:string;model:string}>();
+  if(!batch)return null;
   await reconcile(db);
   const {settings}=current??await getSettings(db);
   if(!settings.automaticGeneration)return null;
   await queueWaitingImage(db);
   await db.prepare("UPDATE contribution_batch_items SET status='skipped',reason='Contribution déjà traitée ou rejetée.' WHERE status='pending' AND EXISTS(SELECT 1 FROM contributions c WHERE c.id=contribution_id AND c.status<>'pending')").run();
   // The batch keeps the place, engine and model chosen when it was created or retried.
-  const batch=await db.prepare("SELECT id,runner,provider,model FROM contribution_batches WHERE status='running'").first<{id:string;runner:Runner;provider:string;model:string}>();
-  if(!batch||batch.runner!==claimant.role)return null;
+  if(batch.runner!==claimant.role)return null;
   const provider=batchEngine(batch);
   // An old relay (protocol 1) picks its engine from the model name alone: it gets an item only when that
   // guess matches the batch's engine, so it never hands an API or Claude model to Codex. It predates Grok, so never a Grok item.
@@ -207,11 +209,16 @@ export async function batchRoutes(request:Request,db:D1Database,actor:'admin'|'a
     const usage={analyses:analyses?.count??0,images:generations?.count??0,enabled:settings.automaticGeneration,connected:!!relay&&Date.now()-Date.parse(relay.last_seen)<75000};
     const batch=await db.prepare('SELECT * FROM contribution_batches ORDER BY created_at DESC,id DESC LIMIT 1').first();
     if(!batch)return json({batch:null,counts:{},items:[],nextCursor:null,usage});
-    const counts=(await db.prepare('SELECT status,COUNT(*) AS count FROM contribution_batch_items WHERE batch_id=? GROUP BY status').bind(batch.id).all<{status:string;count:number}>()).results;
-    const images=(await db.prepare('SELECT image_status,COUNT(*) AS count FROM contribution_batch_items WHERE batch_id=? GROUP BY image_status').bind(batch.id).all<{image_status:string;count:number}>()).results;
+    const groups=await db.prepare('SELECT status,image_status,COUNT(*) AS count FROM contribution_batch_items WHERE batch_id=? GROUP BY status,image_status')
+      .bind(batch.id).all<{status:string;image_status:string;count:number}>();
+    const counts:Record<string,number>={},images:Record<string,number>={};
+    for(const row of groups.results){
+      counts[row.status]=(counts[row.status]??0)+row.count;
+      images[row.image_status]=(images[row.image_status]??0)+row.count;
+    }
     const after=z.coerce.number().int().nonnegative().parse(url.searchParams.get('after')??0);
     const items=(await db.prepare('SELECT i.contribution_id,i.status,i.decision,i.reason,i.entry_id,i.image_status,c.name,c.language,c.kind FROM contribution_batch_items i JOIN contributions c ON c.id=i.contribution_id WHERE batch_id=? AND contribution_id>? ORDER BY contribution_id LIMIT 51').bind(batch.id,after).all()).results;
-    return json({batch,counts:Object.fromEntries(counts.map(row=>[row.status,row.count])),images:Object.fromEntries(images.map(row=>[row.image_status,row.count])),items:items.slice(0,50),nextCursor:items.length>50?items[49].contribution_id:null,usage});
+    return json({batch,counts,images,items:items.slice(0,50),nextCursor:items.length>50?items[49].contribution_id:null,usage});
   }
   if(path===root&&request.method==='POST') {
     if(actor!=='admin')return json({error:'Administration requise.'},403);

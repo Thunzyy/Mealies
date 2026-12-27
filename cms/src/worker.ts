@@ -113,13 +113,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (!allowed.success) throw new RequestError(429, 'Trop de demandes. Réessayez plus tard.');
   }
   if (path === '/api/catalogue' && request.method === 'GET') {
-    const current = await state(env);
-    const row = current.current_snapshot
-      ? await env.DB.prepare('SELECT * FROM snapshots WHERE id=?').bind(current.current_snapshot).first<SnapshotRow>() : null;
     if (url.searchParams.get('importable') === '1') return new Response(JSON.stringify((await bankManifest(env.DB)).manifest), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    const current = await state(env);
     const etag = `"catalogue-${current.publication_revision}"`;
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ETag: etag };
-    if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+    // Cloudflare can weaken the tag when compressing the response.
+    if (request.headers.get('If-None-Match')?.replace(/^W\//, '') === etag) return new Response(null, { status: 304, headers });
+    const row = current.current_snapshot
+      ? await env.DB.prepare('SELECT * FROM snapshots WHERE id=?').bind(current.current_snapshot).first<SnapshotRow>() : null;
     return new Response(row?.document ?? JSON.stringify({ schemaVersion: 1, revision: 0, publishedAt: '1970-01-01T00:00:00.000Z', entries: [] }), { headers });
   }
   if (path.startsWith('/media/') && request.method === 'GET') {

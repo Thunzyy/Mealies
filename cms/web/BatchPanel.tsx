@@ -18,18 +18,25 @@ export function BatchPanel({api,pending,onChange,onOpen}:Props) {
   const locked=useRef(false),lastProgress=useRef(''),change=useRef(onChange);change.current=onChange;
   const after=page.at(-1)??0;
   useEffect(()=>{
-    const controller=new AbortController();let timer:ReturnType<typeof setTimeout>;
+    const controller=new AbortController();
+    let timer:ReturnType<typeof setTimeout>, loading=false;
     const load=async()=>{
+      clearTimeout(timer);
+      if(document.visibilityState!=='visible'||loading||controller.signal.aborted)return;
+      loading=true;
       try {
         const result=responseSchema.parse(await(await api(`/api/admin/contribution-batches?after=${after}`,{signal:controller.signal})).json());
         if(controller.signal.aborted)return;
         setData(result);setError('');
         const progress=JSON.stringify([result.batch?.id,result.batch?.status,result.counts,result.images]);
         if(lastProgress.current&&progress!==lastProgress.current)change.current();lastProgress.current=progress;
-        timer=setTimeout(()=>{if(document.visibilityState==='visible')void load();else timer=setTimeout(()=>void load(),15000);},result.batch?.status==='running'?5000:30000);
-      }catch {if(!controller.signal.aborted){setError(t('batch.trackingUnavailable'));timer=setTimeout(()=>void load(),15000);}}
+        timer=setTimeout(load,result.batch?.status==='running'?5000:30000);
+      }catch {if(!controller.signal.aborted){setError(t('batch.trackingUnavailable'));timer=setTimeout(load,15000);}}
+      finally {loading=false;}
     };
-    void load();return()=>{controller.abort();clearTimeout(timer);};
+    document.addEventListener('visibilitychange',load);
+    void load();
+    return()=>{document.removeEventListener('visibilitychange',load);controller.abort();clearTimeout(timer);};
   },[after,pulse]);
   async function act(action:'start'|'cancel'|'retry') {
     if(locked.current)return;locked.current=true;setBusy(true);setError('');
