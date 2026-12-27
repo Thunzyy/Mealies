@@ -62,10 +62,7 @@ export function createNutritionIndex(fetchRecipe: (slug: string) => Promise<{ id
       while (next < missing.length) {
         const recipe = missing[next++];
         try {
-          const full = await fetchRecipe(recipe.slug);
-          // A slug that now names another recipe is not this recipe.
-          if (full.id !== recipe.id) throw new Error('Recipe changed');
-          cache.set(keyOf(recipe), full.nutrition ?? null);
+          await read(recipe);
         } catch {
           failed = true;
         }
@@ -81,7 +78,7 @@ export function createNutritionIndex(fetchRecipe: (slug: string) => Promise<{ id
   const waiting: (() => void)[] = [];
   const readOne = async (recipe: NutritionSource): Promise<RecipeNutrition | null> => {
     if (active >= concurrency) await new Promise<void>(resolve => waiting.push(resolve));
-    active++;
+    else active++;
     try {
       const full = await fetchRecipe(recipe.slug);
       if (full.id !== recipe.id) throw new Error('Recipe changed');
@@ -89,26 +86,30 @@ export function createNutritionIndex(fetchRecipe: (slug: string) => Promise<{ id
       cache.set(keyOf(recipe), value);
       return value;
     } finally {
-      active--;
-      waiting.shift()?.();
+      // Hand the slot directly to the next reader before another call can take it.
+      const resume = waiting.shift();
+      if (resume) resume();
+      else active--;
     }
   };
+
+  /** Reads one recipe's nutrition once per version; concurrent callers share the request. A failure is not cached. */
+  function read(recipe: NutritionSource): Promise<RecipeNutrition | null> {
+    const key = keyOf(recipe);
+    if (cache.has(key)) return Promise.resolve(cache.get(key) ?? null);
+    const existing = pending.get(key);
+    if (existing) return existing;
+    const request = readOne(recipe).finally(() => pending.delete(key));
+    pending.set(key, request);
+    return request;
+  }
 
   return {
     /** Nutrition already read for this recipe version: undefined when not read yet, null when Mealie has none. */
     peek(recipe: NutritionSource): RecipeNutrition | null | undefined {
       return cache.get(keyOf(recipe));
     },
-    /** Reads one recipe's nutrition once per version; concurrent callers share the request. A failure is not cached. */
-    read(recipe: NutritionSource): Promise<RecipeNutrition | null> {
-      const key = keyOf(recipe);
-      if (cache.has(key)) return Promise.resolve(cache.get(key) ?? null);
-      const existing = pending.get(key);
-      if (existing) return existing;
-      const request = readOne(recipe).finally(() => pending.delete(key));
-      pending.set(key, request);
-      return request;
-    },
+    read,
     /** The recipes whose per-serving values satisfy the active limits; every recipe when none is set. */
     async filter<T extends NutritionSource>(recipes: readonly T[], filters: NutritionFilterValues): Promise<T[]> {
       if (!hasNutritionFilters(filters)) return [...recipes];
