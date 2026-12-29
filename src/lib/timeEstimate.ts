@@ -13,12 +13,10 @@ export function parseMinutes(text?: string | null): number | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
 
-  const iso = /^P(?:\d+D)?T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i.exec(trimmed);
-  if (iso && (iso[1] || iso[2] || iso[3])) {
-    const hours = parseFloat(iso[1] ?? '0');
-    const minutes = parseFloat(iso[2] ?? '0');
-    const seconds = parseFloat(iso[3] ?? '0');
-    return Math.round(hours * 60 + minutes + seconds / 60);
+  const iso = ISO_DURATION_RE.exec(trimmed);
+  if (iso) {
+    const [, days = '0', hours = '0', minutes = '0', seconds = '0'] = iso;
+    return Math.round(Number(days) * 1440 + Number(hours) * 60 + Number(minutes) + Number(seconds) / 60);
   }
 
   const clock = /^(\d+):([0-5]\d)(?::[0-5]\d)?$/.exec(trimmed);
@@ -51,7 +49,7 @@ export function estimatePrepMinutes(recipe: TimedRecipe): number | null {
   return parseMinutes(recipe.prepTime);
 }
 
-const ISO_DURATION_RE = /^P(?:\d+D)?T(?:\d+(?:\.\d+)?H)?(?:\d+(?:\.\d+)?M)?(?:\d+(?:\.\d+)?S)?$/i;
+const ISO_DURATION_RE = /^P(?=\d|T)(?:(\d+)D)?(?:T(?=\d)(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i;
 
 function formatMinutesAsText(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
@@ -130,17 +128,16 @@ export function timeBucketLabel(maxMinutes: number): string {
 // Recipes with no parseable time are excluded from a bucket rather than
 // guessed into it — there's no reliable way to know if "no time listed"
 // means quick or slow.
-function matchesBucket(estimateMinutes: number | null, maxMinutes?: number): boolean {
-  if (!maxMinutes) return true;
+function matchesBucket(estimateMinutes: number | null, maxMinutes: number): boolean {
   return estimateMinutes != null && estimateMinutes <= maxMinutes;
 }
 
 export function matchesPrepTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimatePrepMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimatePrepMinutes(recipe), maxMinutes);
 }
 
 function matchesTotalTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimateTotalMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimateTotalMinutes(recipe), maxMinutes);
 }
 
 /** Every time limit at once; prep and cook remain for filters created before the total-time picker. */
@@ -150,5 +147,5 @@ export function matchesTimeFilters(recipe: TimedRecipe, f: { maxPrepMinutes?: nu
 }
 
 export function matchesCookTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimateCookMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimateCookMinutes(recipe), maxMinutes);
 }
