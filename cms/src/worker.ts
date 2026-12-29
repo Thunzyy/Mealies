@@ -1,7 +1,7 @@
 import { CATALOGUE_CHANGED, publish, RequestError, type StateRow } from './publication';
 import { z } from 'zod';
 import { AuthError, authRoutes, role } from './auth';
-import { catalogueConflicts, contributionBatchSchema, contributionSchema, entrySchema, manifestSchema, normalizeCatalogueName, type CatalogueEntry } from '../../shared/catalogue-contract/contract';
+import { catalogueConflicts, contributionBatchSchema, contributionSchema, entrySchema, manifestSchema, normalizeCatalogueName } from '../../shared/catalogue-contract/contract';
 import { MAX_IMAGE_BYTES, validateUploadedPng } from './upload';
 import { reserveOperations } from './limits';
 import { MediaStoreError, pruneUnusedMedia, storeCleanPng } from './media-store';
