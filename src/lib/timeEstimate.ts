@@ -128,17 +128,16 @@ export function timeBucketLabel(maxMinutes: number): string {
 // Recipes with no parseable time are excluded from a bucket rather than
 // guessed into it — there's no reliable way to know if "no time listed"
 // means quick or slow.
-function matchesBucket(estimateMinutes: number | null, maxMinutes?: number): boolean {
-  if (!maxMinutes) return true;
+function matchesBucket(estimateMinutes: number | null, maxMinutes: number): boolean {
   return estimateMinutes != null && estimateMinutes <= maxMinutes;
 }
 
 export function matchesPrepTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimatePrepMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimatePrepMinutes(recipe), maxMinutes);
 }
 
 function matchesTotalTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimateTotalMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimateTotalMinutes(recipe), maxMinutes);
 }
 
 /** Every time limit at once; prep and cook remain for filters created before the total-time picker. */
@@ -148,5 +147,5 @@ export function matchesTimeFilters(recipe: TimedRecipe, f: { maxPrepMinutes?: nu
 }
 
 export function matchesCookTimeBucket(recipe: TimedRecipe, maxMinutes?: number): boolean {
-  return matchesBucket(estimateCookMinutes(recipe), maxMinutes);
+  return !maxMinutes || matchesBucket(estimateCookMinutes(recipe), maxMinutes);
 }
